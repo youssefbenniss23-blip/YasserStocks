@@ -2172,12 +2172,16 @@ img {
 }
 
 .modal-body {
-  padding: 20px 22px;
+  padding: 20px 22px 28px;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+.modal-body > :last-child {
+  margin-bottom: 0;
 }
 
 .modal-copy {
@@ -2191,8 +2195,9 @@ img {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 22px;
+  gap: 12px;
+  padding: 18px 22px;
+  margin-top: 4px;
   border-top: 1px solid var(--border);
   background: var(--surface-subtle);
   flex-shrink: 0;
@@ -2763,7 +2768,7 @@ img {
   }
 
   .modal-body {
-    padding: 16px 16px 20px;
+    padding: 16px 16px 32px;
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -2771,11 +2776,16 @@ img {
   }
 
   .modal-footer {
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    padding: 16px 16px calc(22px + env(safe-area-inset-bottom));
+    margin-top: 6px;
     gap: 10px;
     flex-shrink: 0;
     background: var(--surface);
-    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  html[data-theme="dark"] .modal-footer {
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
   }
 
   .modal-footer .btn {
