@@ -145,6 +145,7 @@
         dateAdded: "Ajouté le",
         lastModified: "Modifié le",
         edit: "Modifier",
+        view: "Voir le produit",
         delete: "Supprimer",
         sell: "Vendre",
         increaseStock: "Augmenter le stock",
@@ -178,7 +179,14 @@
         deleteConfirmTitle: "Supprimer ce produit ?",
         deleteConfirmBody: "Le produit « {name} » sera supprimé du catalogue. L'historique des ventes passées sera conservé intact.",
         deleteConfirmBtn: "Oui, supprimer",
-        idLabel: "ID"
+        idLabel: "ID",
+        viewTitle: "Détails du produit",
+        stockValuePurchase: "Valeur du stock (achat)",
+        salesStatsTitle: "Performance des ventes",
+        soldUnits: "Unités vendues",
+        soldRevenue: "Chiffre d'affaires",
+        soldProfit: "Bénéfice généré",
+        noImage: "Aucune image"
       },
       sales: {
         title: "Enregistrer une vente",
@@ -423,6 +431,7 @@
         dateAdded: "تزاد نهار",
         lastModified: "تبدّل نهار",
         edit: "بدّل",
+        view: "شوف المنتوج",
         delete: "مسح",
         sell: "بيع",
         increaseStock: "زيد فالمخزون",
@@ -456,7 +465,14 @@
         deleteConfirmTitle: "بغيتي تمسح هاد المنتوج؟",
         deleteConfirmBody: "المنتوج « {name} » غيتمسح من القائمة. سجل المبيعات القديمة غيبقى محفوظ.",
         deleteConfirmBtn: "إيه، مسحو",
-        idLabel: "المعرف"
+        idLabel: "المعرف",
+        viewTitle: "تفاصيل المنتوج",
+        stockValuePurchase: "قيمة المخزون (الشراء)",
+        salesStatsTitle: "ملخص مبيعات هاد المنتوج",
+        soldUnits: "القطع المباعة",
+        soldRevenue: "رقم المعاملات",
+        soldProfit: "الربح الصافي",
+        noImage: "بلا صورة"
       },
       sales: {
         title: "سجل بيعة",

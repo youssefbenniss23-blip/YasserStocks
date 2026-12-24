@@ -60,7 +60,9 @@
     moon:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
     sun:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    eye:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>'
   };
 
   // ===========================================================================
@@ -91,6 +93,7 @@
     isSavingProduct: false,
     pendingStockOps: new Set(),
     deleteTargetId: null,
+    viewingProductId: null,
     syncState: "connecting", // 'online' | 'syncing' | 'realtime' | 'offline' | 'error' | 'preview' | 'unconfigured'
     editingImageFile: null,
     editingImageRemoved: false,
@@ -1122,12 +1125,15 @@
 
         return `
           <article class="product-card" data-product-id="${escapeHtml(p.id)}">
-            <div class="product-media">
+            <div class="product-media clickable" data-view-product="${escapeHtml(p.id)}">
               ${
                 p.image_url
                   ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" />`
                   : `<div class="product-media-placeholder">${ICONS.box}</div>`
               }
+              <button type="button" class="view-eye-floating" data-view-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.view"))}" aria-label="${escapeHtml(t("products.view"))}">
+                ${ICONS.eye}
+              </button>
               <span class="stock-badge-floating ${badgeClass}">${escapeHtml(badgeLabel)}</span>
             </div>
 
@@ -1137,7 +1143,7 @@
                   <span class="cat-badge">${escapeHtml(getCategoryLabel(p.category))}</span>
                   <span class="product-id">${escapeHtml(t("products.idLabel"))}: ${escapeHtml(shortId(p.id))}</span>
                 </div>
-                <h3 class="product-name">${escapeHtml(p.name)}</h3>
+                <h3 class="product-name clickable" data-view-product="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3>
               </div>
 
               <div class="price-grid">
@@ -1387,6 +1393,109 @@
       saveBtn.disabled = false;
       saveBtn.textContent = prevLabel;
     }
+  }
+
+  function openProductViewModal(productId) {
+    const product = state.products.find((p) => p.id === productId);
+    if (!product) return;
+    state.viewingProductId = productId;
+
+    const threshold = DataService.getStoredThreshold();
+    const qty = Number(product.quantity || 0);
+    const purchase = Number(product.purchase_price || 0);
+    const selling = Number(product.selling_price || 0);
+    const unitProfit = roundMoney(selling - purchase);
+    const marginPct = selling > 0 ? Math.round((unitProfit / selling) * 1000) / 10 : 0;
+    const stockValue = roundMoney(purchase * qty);
+    const isOut = qty === 0;
+    const isLow = qty > 0 && qty <= threshold;
+    const badgeClass = isOut ? "danger" : isLow ? "warning" : "success";
+    const badgeLabel = isOut ? t("products.outOfStock") : isLow ? `${t("products.lowStock")} · ${formatInt(qty)}` : `${formatInt(qty)} ${t("sales.units")}`;
+
+    const prodSales = state.sales.filter((s) => s.product_id === product.id);
+    const soldUnits = prodSales.reduce((sum, s) => sum + Number(s.quantity || 0), 0);
+    const soldRevenue = roundMoney(prodSales.reduce((sum, s) => sum + Number(s.revenue || 0), 0));
+    const soldProfit = roundMoney(prodSales.reduce((sum, s) => sum + Number(s.profit || 0), 0));
+
+    const body = document.getElementById("productViewBody");
+    body.innerHTML = `
+      <div class="pv-image-wrap">
+        ${
+          product.image_url
+            ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.name)}" />`
+            : `${ICONS.image}<span>${escapeHtml(t("products.noImage"))}</span>`
+        }
+      </div>
+
+      <div class="pv-header-meta">
+        <span class="cat-badge">${escapeHtml(getCategoryLabel(product.category))}</span>
+        <span class="count-pill ${badgeClass}">${escapeHtml(badgeLabel)}</span>
+      </div>
+      <h3 class="pv-title">${escapeHtml(product.name)}</h3>
+
+      <div class="pv-metrics-grid">
+        <div class="pv-metric-box">
+          <span>${escapeHtml(t("products.purchasePrice"))}</span>
+          <strong>${escapeHtml(formatMoney(purchase))}</strong>
+        </div>
+        <div class="pv-metric-box is-revenue">
+          <span>${escapeHtml(t("products.sellingPrice"))}</span>
+          <strong class="text-revenue">${escapeHtml(formatMoney(selling))}</strong>
+        </div>
+        <div class="pv-metric-box ${unitProfit < 0 ? "is-loss" : "is-profit"}">
+          <span>${escapeHtml(t("products.unitProfit"))}</span>
+          <strong class="${unitProfit < 0 ? "text-danger" : "text-profit"}">${unitProfit >= 0 ? "+" : ""}${escapeHtml(formatMoney(unitProfit))}</strong>
+        </div>
+        <div class="pv-metric-box">
+          <span>${escapeHtml(t("products.margin"))}</span>
+          <strong>${marginPct}%</strong>
+        </div>
+        <div class="pv-metric-box">
+          <span>${escapeHtml(t("products.inStock"))}</span>
+          <strong>${formatInt(qty)}</strong>
+        </div>
+        <div class="pv-metric-box">
+          <span>${escapeHtml(t("products.stockValuePurchase"))}</span>
+          <strong>${escapeHtml(formatMoney(stockValue))}</strong>
+        </div>
+      </div>
+
+      <div class="pv-section-title">${escapeHtml(t("products.salesStatsTitle"))}</div>
+      <div class="pv-metrics-grid">
+        <div class="pv-metric-box">
+          <span>${escapeHtml(t("products.soldUnits"))}</span>
+          <strong>${formatInt(soldUnits)}</strong>
+        </div>
+        <div class="pv-metric-box">
+          <span>${escapeHtml(t("products.soldRevenue"))}</span>
+          <strong class="text-revenue">${escapeHtml(formatMoney(soldRevenue))}</strong>
+        </div>
+        <div class="pv-metric-box ${soldProfit < 0 ? "is-loss" : "is-profit"}" style="grid-column: 1 / -1;">
+          <span>${escapeHtml(t("products.soldProfit"))}</span>
+          <strong class="${soldProfit < 0 ? "text-danger" : "text-profit"}">${soldProfit >= 0 ? "+" : ""}${escapeHtml(formatMoney(soldProfit))}</strong>
+        </div>
+      </div>
+
+      <div class="pv-dates">
+        <div class="pv-dates-row">
+          <span>${escapeHtml(t("products.idLabel"))}</span>
+          <strong class="product-id">${escapeHtml(shortId(product.id))}</strong>
+        </div>
+        <div class="pv-dates-row">
+          <span>${escapeHtml(t("products.dateAdded"))}</span>
+          <span>${escapeHtml(formatDateTime(product.created_at))}</span>
+        </div>
+        <div class="pv-dates-row">
+          <span>${escapeHtml(t("products.lastModified"))}</span>
+          <span>${escapeHtml(formatDateTime(product.updated_at))}</span>
+        </div>
+      </div>
+    `;
+
+    const sellBtn = document.getElementById("productViewSellBtn");
+    sellBtn.disabled = isOut;
+
+    document.getElementById("productViewModal").hidden = false;
   }
 
   function openDeleteModal(productId) {
@@ -2102,6 +2211,12 @@
         return;
       }
 
+      const viewBtn = e.target.closest("[data-view-product]");
+      if (viewBtn) {
+        openProductViewModal(viewBtn.getAttribute("data-view-product"));
+        return;
+      }
+
       const editBtn = e.target.closest("[data-edit-product]");
       if (editBtn) {
         openProductModal(editBtn.getAttribute("data-edit-product"));
@@ -2155,6 +2270,23 @@
       state.editingImageRemoved = true;
       document.getElementById("prodImageFile").value = "";
       updateProductImagePreview("");
+    });
+
+    // Product view modal footer actions
+    document.getElementById("productViewEditBtn").addEventListener("click", () => {
+      const id = state.viewingProductId;
+      closeModal("productViewModal");
+      if (id) openProductModal(id);
+    });
+    document.getElementById("productViewSellBtn").addEventListener("click", () => {
+      const id = state.viewingProductId;
+      closeModal("productViewModal");
+      if (id) {
+        state.saleProductId = id;
+        state.saleRequestId = uuid();
+        document.getElementById("saleQtyInput").value = "1";
+        switchView("sell");
+      }
     });
 
     // Delete modal confirm
