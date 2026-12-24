@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="description" content="YasserStocks — Gestion de stock, ventes et bénéfices pour boutique d'électronique." />
+  <title>YasserStocks — Gestion de stock électronique</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Navigation principale">
+      <div class="sidebar-brand">
+        <img src="assets/logo.svg" alt="YasserStocks" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">YasserStocks</span>
+          <span class="brand-tagline" data-i18n="app.tagline">Registre de stock intelligent</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary sidebar-cta" id="sidebarQuickSaleBtn">
+        <span class="btn-icon" data-icon="plus"></span>
+        <span data-i18n="nav.quickSale">Nouvelle vente</span>
+      </button>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <span class="nav-icon" data-icon="dashboard"></span>
+          <span data-i18n="nav.dashboard">Tableau de bord</span>
+        </button>
+        <button type="button" class="nav-item" data-view="products">
+          <span class="nav-icon" data-icon="products"></span>
+          <span data-i18n="nav.products">Produits</span>
+          <span class="nav-badge" id="navLowStockBadge" hidden>0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="sell">
+          <span class="nav-icon" data-icon="sale"></span>
+          <span data-i18n="nav.sell">Vendre</span>
+        </button>
+        <button type="button" class="nav-item" data-view="history">
+          <span class="nav-icon" data-icon="history"></span>
+          <span data-i18n="nav.history">Historique des ventes</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+          <button type="button" class="lang-btn" data-lang="dar">الدارجة</button>
+        </div>
+
+        <button type="button" class="sync-pill" id="sidebarSyncPill" title="Synchronisation">
+          <span class="sync-dot" id="sidebarSyncDot"></span>
+          <span class="sync-text" id="sidebarSyncText">Connexion…</span>
+        </button>
+
+        <button type="button" class="nav-item nav-item-subtle" id="openSettingsBtn">
+          <span class="nav-icon" data-icon="settings"></span>
+          <span data-i18n="nav.settings">Paramètres</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column">
+      <!-- Mobile / Tablet Sticky Header -->
+      <header class="mobile-header">
+        <div class="mobile-brand">
+          <img src="assets/logo.svg" alt="YasserStocks" class="brand-logo brand-logo-sm" />
+          <span class="brand-name">YasserStocks</span>
+        </div>
+        <div class="mobile-actions">
+          <button type="button" class="sync-dot-btn" id="mobileSyncBtn" aria-label="Status">
+            <span class="sync-dot" id="mobileSyncDot"></span>
+          </button>
+          <div class="lang-switcher lang-switcher-sm" role="group" aria-label="Language">
+            <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+            <button type="button" class="lang-btn" data-lang="dar">الدارجة</button>
+          </div>
+          <button type="button" class="icon-btn" id="mobileSettingsBtn" aria-label="Paramètres">
+            <span data-icon="settings"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Scroll Content -->
+      <main class="main-content" id="mainContent">
+        <!-- Context Banner (Unconfigured or Local Preview Mode) -->
+        <div class="mode-banner" id="modeBanner" hidden>
+          <div class="mode-banner-content">
+            <span class="mode-banner-icon" data-icon="cloud"></span>
+            <div class="mode-banner-text">
+              <strong id="modeBannerTitle"></strong>
+              <p id="modeBannerBody"></p>
+            </div>
+          </div>
+          <div class="mode-banner-actions" id="modeBannerActions"></div>
+        </div>
+
+        <!-- VIEW: DASHBOARD -->
+        <section class="view active" id="view-dashboard" aria-labelledby="dashboardTitle">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="dashboardTitle" data-i18n="dashboard.title">Tableau de bord</h1>
+              <p class="page-subtitle" data-i18n="dashboard.subtitle">Vue d'ensemble de votre boutique électronique</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-secondary btn-icon-only" id="refreshBtn" title="Actualiser">
+                <span data-icon="refresh"></span>
+              </button>
+              <button type="button" class="btn btn-secondary" id="dashAddProductBtn">
+                <span class="btn-icon" data-icon="plus"></span>
+                <span data-i18n="nav.addProduct">Ajouter un produit</span>
+              </button>
+              <button type="button" class="btn btn-primary" id="dashQuickSaleBtn">
+                <span class="btn-icon" data-icon="sale"></span>
+                <span data-i18n="nav.sell">Vendre</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Date Range Filter Bar -->
+          <div class="period-bar">
+            <div class="segmented" role="tablist" aria-label="Période">
+              <button type="button" class="seg-btn active" data-period="today" data-i18n="periods.today">Aujourd'hui</button>
+              <button type="button" class="seg-btn" data-period="7d" data-i18n="periods.last7">7 derniers jours</button>
+              <button type="button" class="seg-btn" data-period="30d" data-i18n="periods.last30">30 derniers jours</button>
+              <button type="button" class="seg-btn" data-period="custom" data-i18n="periods.custom">Période personnalisée</button>
+            </div>
+            <div class="custom-range" id="dashCustomRange" hidden>
+              <label class="range-field">
+                <span data-i18n="periods.from">Du</span>
+                <input type="date" id="dashStartDate" />
+              </label>
+              <label class="range-field">
+                <span data-i18n="periods.to">Au</span>
+                <input type="date" id="dashEndDate" />
+              </label>
+              <button type="button" class="btn btn-primary btn-sm" id="dashApplyRangeBtn" data-i18n="periods.apply">Appliquer</button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="kpi-grid">
+            <article class="card kpi-card kpi-revenue">
+              <div class="kpi-top">
+                <span class="kpi-label" id="kpiRevenueLabel" data-i18n="dashboard.kpiRevenueToday">Chiffre d'affaires du jour</span>
+                <span class="kpi-icon-wrap blue" data-icon="revenue"></span>
+              </div>
+              <div class="kpi-value" id="kpiRevenueValue">0 DH</div>
+              <div class="kpi-meta" id="kpiRevenueMeta">0 vente(s)</div>
+            </article>
+
+            <article class="card kpi-card kpi-profit">
+              <div class="kpi-top">
+                <span class="kpi-label" id="kpiProfitLabel" data-i18n="dashboard.kpiProfitToday">Bénéfice net</span>
+                <span class="kpi-icon-wrap green" data-icon="trend"></span>
+              </div>
+              <div class="kpi-value text-profit" id="kpiProfitValue">0 DH</div>
+              <div class="kpi-meta" id="kpiProfitMeta">Marge: 0%</div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label" data-i18n="dashboard.kpiStockValue">Valeur du stock (achat)</span>
+                <span class="kpi-icon-wrap slate" data-icon="wallet"></span>
+              </div>
+              <div class="kpi-value" id="kpiStockValue">0 DH</div>
+              <div class="kpi-meta" id="kpiStockCostMeta">0 produits</div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label" data-i18n="dashboard.kpiUnits">Unités en stock</span>
+                <span class="kpi-icon-wrap amber" data-icon="box"></span>
+              </div>
+              <div class="kpi-value" id="kpiUnitsValue">0</div>
+              <div class="kpi-meta" id="kpiUnitsMeta">0 produit(s)</div>
+            </article>
+          </div>
+
+          <!-- Chart + Low Stock Grid -->
+          <div class="dashboard-grid">
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="dashboard.chartTitle">Évolution des ventes et bénéfices</h2>
+                  <p class="card-subtitle" data-i18n="dashboard.chartSubtitle">Comparaison quotidienne entre chiffre d'affaires et bénéfice net</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="legend-swatch swatch-revenue"></i><span data-i18n="dashboard.chartRevenue">Chiffre d'affaires</span></span>
+                  <span class="legend-item"><i class="legend-swatch swatch-profit"></i><span data-i18n="dashboard.chartProfit">Bénéfice</span></span>
+                </div>
+              </div>
+              <div class="chart-container" id="salesChartContainer"></div>
+            </article>
+
+            <article class="card alerts-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="dashboard.lowStockTitle">Alertes stock faible</h2>
+                  <p class="card-subtitle" id="lowStockThresholdLabel"></p>
+                </div>
+                <span class="count-pill warning" id="lowStockCountPill">0</span>
+              </div>
+              <div class="alerts-list" id="lowStockList"></div>
+            </article>
+          </div>
+
+          <!-- Recent Sales + Daily Summary Grid -->
+          <div class="dashboard-grid dashboard-grid-bottom">
+            <article class="card">
+              <div class="card-header">
+                <h2 class="card-title" data-i18n="dashboard.dailySummaryTitle">Résumé quotidien des ventes</h2>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="dashboard.dailyColDate">Date</th>
+                      <th class="num" data-i18n="dashboard.dailyColSales">Ventes</th>
+                      <th class="num" data-i18n="dashboard.dailyColUnits">Unités</th>
+                      <th class="num" data-i18n="dashboard.dailyColRevenue">Chiffre d'affaires</th>
+                      <th class="num" data-i18n="dashboard.dailyColProfit">Bénéfice</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dailySummaryBody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2 class="card-title" data-i18n="dashboard.recentSalesTitle">Ventes récentes</h2>
+                <button type="button" class="link-btn" id="viewAllSalesBtn" data-i18n="dashboard.viewAll">Voir tout</button>
+              </div>
+              <div class="recent-sales-list" id="recentSalesList"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW: PRODUCTS -->
+        <section class="view" id="view-products" aria-labelledby="productsTitle">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="productsTitle" data-i18n="products.title">Produits</h1>
+              <p class="page-subtitle" data-i18n="products.subtitle">Gérez votre catalogue, vos prix et vos quantités</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-primary" id="openAddProductBtn">
+                <span class="btn-icon" data-icon="plus"></span>
+                <span data-i18n="products.addBtn">Ajouter un produit</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card toolbar-card">
+            <div class="search-field">
+              <span class="search-icon" data-icon="search"></span>
+              <input
+                type="search"
+                id="productSearchInput"
+                data-i18n-placeholder="products.searchPlaceholder"
+                placeholder="Rechercher un produit…"
+                autocomplete="off"
+              />
+            </div>
+            <div class="toolbar-controls">
+              <select id="productCategoryFilter" aria-label="Catégorie">
+                <option value="all" data-i18n="categories.all">Toutes les catégories</option>
+                <option value="smartphones" data-i18n="categories.smartphones">Smartphones</option>
+                <option value="tablets" data-i18n="categories.tablets">Tablettes</option>
+                <option value="computers" data-i18n="categories.computers">Ordinateurs & PC portables</option>
+                <option value="accessories" data-i18n="categories.accessories">Accessoires</option>
+                <option value="other" data-i18n="categories.other">Autres appareils</option>
+              </select>
+
+              <select id="productSortSelect" aria-label="Trier par">
+                <option value="newest" data-i18n="products.sortNewest">Plus récents</option>
+                <option value="name" data-i18n="products.sortName">Nom (A-Z)</option>
+                <option value="price_asc" data-i18n="products.sortPriceAsc">Prix vente croissant</option>
+                <option value="price_desc" data-i18n="products.sortPriceDesc">Prix vente décroissant</option>
+                <option value="qty_asc" data-i18n="products.sortQtyAsc">Stock croissant</option>
+                <option value="qty_desc" data-i18n="products.sortQtyDesc">Stock décroissant</option>
+              </select>
+
+              <span class="count-pill neutral" id="productsCountPill">0</span>
+            </div>
+          </div>
+
+          <div class="products-grid" id="productsGrid"></div>
+        </section>
+
+        <!-- VIEW: SELL -->
+        <section class="view" id="view-sell" aria-labelledby="sellTitle">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="sellTitle" data-i18n="sales.title">Enregistrer une vente</h1>
+              <p class="page-subtitle" data-i18n="sales.subtitle">Sélectionnez un produit et confirmez la vente</p>
+            </div>
+          </div>
+
+          <div class="sell-layout">
+            <article class="card sell-form-card">
+              <form id="saleForm" novalidate>
+                <div class="form-group">
+                  <label for="saleProductSearch" data-i18n="sales.selectProduct">Choisir un produit</label>
+                  <div class="search-field search-field-sm">
+                    <span class="search-icon" data-icon="search"></span>
+                    <input
+                      type="search"
+                      id="saleProductSearch"
+                      data-i18n-placeholder="sales.searchProduct"
+                      placeholder="Rechercher un produit à vendre…"
+                      autocomplete="off"
+                    />
+                  </div>
+                  <select id="saleProductSelect" size="1" required></select>
+                </div>
+
+                <!-- Selected Product Preview -->
+                <div class="selected-product-box" id="selectedProductBox" hidden>
+                  <div class="selected-product-thumb" id="saleProductThumb"></div>
+                  <div class="selected-product-info">
+                    <h3 id="saleProductName">—</h3>
+                    <span class="cat-badge" id="saleProductCategory">—</span>
+                  </div>
+                  <div class="selected-product-stock">
+                    <span class="micro-label" data-i18n="sales.availableStock">Stock disponible</span>
+                    <strong id="saleAvailableQty">0</strong>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="saleQtyInput" data-i18n="sales.quantitySold">Quantité vendue</label>
+                    <div class="qty-stepper">
+                      <button type="button" class="stepper-btn" id="saleQtyMinus" aria-label="-">−</button>
+                      <input type="number" id="saleQtyInput" min="1" step="1" value="1" required />
+                      <button type="button" class="stepper-btn" id="saleQtyPlus" aria-label="+">+</button>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label data-i18n="sales.unitSellingPrice">Prix de vente unitaire</label>
+                    <div class="readonly-box" id="saleUnitPriceBox">—</div>
+                  </div>
+                </div>
+
+                <div class="inline-alert error" id="saleStockError" hidden></div>
+
+                <div class="snapshot-note">
+                  <span class="note-icon" data-icon="shield"></span>
+                  <p data-i18n="sales.snapshotNote">
+                    Les prix d'achat et de vente actuels sont enregistrés définitivement dans cette vente.
+                  </p>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="confirmSaleBtn" disabled>
+                  <span class="btn-icon" data-icon="check"></span>
+                  <span id="confirmSaleBtnText" data-i18n="sales.confirmBtn">Confirmer la vente</span>
+                </button>
+              </form>
+            </article>
+
+            <div class="sell-side-col">
+              <article class="card summary-card">
+                <h2 class="card-title" data-i18n="sales.summaryTitle">Récapitulatif financier</h2>
+                <div class="summary-empty" id="saleSummaryEmpty" data-i18n="sales.selectFirst">
+                  Sélectionnez un produit pour voir les détails et calculer le bénéfice.
+                </div>
+                <div class="summary-rows" id="saleSummaryRows" hidden>
+                  <div class="summary-row">
+                    <span data-i18n="sales.unitPurchasePrice">Prix d'achat unitaire</span>
+                    <strong id="sumUnitPurchase">0 DH</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span data-i18n="sales.unitSellingPrice">Prix de vente unitaire</span>
+                    <strong id="sumUnitSelling">0 DH</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span data-i18n="sales.costLabel">Coût d'achat total</span>
+                    <strong id="sumCost">0 DH</strong>
+                  </div>
+                  <div class="summary-divider"></div>
+                  <div class="summary-row summary-highlight-blue">
+                    <span data-i18n="sales.revenueLabel">Total à encaisser (Chiffre d'affaires)</span>
+                    <strong id="sumRevenue">0 DH</strong>
+                  </div>
+                  <div class="summary-row summary-highlight-green">
+                    <span data-i18n="sales.profitLabel">Bénéfice net estimé</span>
+                    <strong id="sumProfit">0 DH</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span data-i18n="sales.stockAfter">Stock restant après la vente</span>
+                    <strong id="sumStockAfter">0</strong>
+                  </div>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <h2 class="card-title" data-i18n="sales.recentQuickTitle">Dernières ventes du jour</h2>
+                </div>
+                <div class="recent-sales-list" id="sellTodayList"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: HISTORY -->
+        <section class="view" id="view-history" aria-labelledby="historyTitle">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" id="historyTitle" data-i18n="history.title">Historique des ventes</h1>
+              <p class="page-subtitle" data-i18n="history.subtitle">Registre complet et immuable des transactions</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-secondary" id="exportCsvBtn">
+                <span class="btn-icon" data-icon="download"></span>
+                <span data-i18n="history.exportCsv">Exporter CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card toolbar-card">
+            <div class="search-field">
+              <span class="search-icon" data-icon="search"></span>
+              <input
+                type="search"
+                id="historySearchInput"
+                data-i18n-placeholder="history.searchPlaceholder"
+                placeholder="Rechercher par nom de produit…"
+                autocomplete="off"
+              />
+            </div>
+            <div class="toolbar-controls">
+              <label class="range-field">
+                <span data-i18n="history.filterFrom">Du</span>
+                <input type="date" id="historyStartDate" />
+              </label>
+              <label class="range-field">
+                <span data-i18n="history.filterTo">Au</span>
+                <input type="date" id="historyEndDate" />
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" id="historyClearFiltersBtn" data-i18n="history.clearFilters">Effacer</button>
+            </div>
+          </div>
+
+          <!-- Filtered Totals Strip -->
+          <div class="kpi-grid kpi-grid-compact">
+            <article class="card kpi-mini">
+              <span class="kpi-label" data-i18n="history.transactions">Transactions</span>
+              <strong id="histTotalCount">0</strong>
+            </article>
+            <article class="card kpi-mini">
+              <span class="kpi-label" data-i18n="history.totalUnits">Unités vendues</span>
+              <strong id="histTotalUnits">0</strong>
+            </article>
+            <article class="card kpi-mini">
+              <span class="kpi-label" data-i18n="history.totalRevenue">Chiffre d'affaires total</span>
+              <strong class="text-revenue" id="histTotalRevenue">0 DH</strong>
+            </article>
+            <article class="card kpi-mini">
+              <span class="kpi-label" data-i18n="history.totalProfit">Bénéfice net total</span>
+              <strong class="text-profit" id="histTotalProfit">0 DH</strong>
+            </article>
+          </div>
+
+          <!-- Sales Register Table -->
+          <article class="card">
+            <div class="table-wrap">
+              <table class="data-table sales-history-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="history.colProduct">Produit</th>
+                    <th class="num" data-i18n="history.colQty">Qté</th>
+                    <th class="num" data-i18n="history.colPurchase">Prix d'achat</th>
+                    <th class="num" data-i18n="history.colSelling">Prix de vente</th>
+                    <th class="num" data-i18n="history.colRevenue">Chiffre d'affaires</th>
+                    <th class="num" data-i18n="history.colProfit">Bénéfice</th>
+                    <th data-i18n="history.colDate">Date & heure</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- Daily & Monthly Totals -->
+          <div class="dashboard-grid dashboard-grid-equal">
+            <article class="card">
+              <div class="card-header">
+                <h2 class="card-title" data-i18n="history.dailyTotalsTitle">Totaux par jour</h2>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="dashboard.dailyColDate">Date</th>
+                      <th class="num" data-i18n="dashboard.dailyColUnits">Unités</th>
+                      <th class="num" data-i18n="dashboard.dailyColRevenue">Chiffre d'affaires</th>
+                      <th class="num" data-i18n="dashboard.dailyColProfit">Bénéfice</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyDailyBody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2 class="card-title" data-i18n="history.monthlyTotalsTitle">Totaux par mois</h2>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="history.colMonth">Mois</th>
+                      <th class="num" data-i18n="dashboard.dailyColUnits">Unités</th>
+                      <th class="num" data-i18n="dashboard.dailyColRevenue">Chiffre d'affaires</th>
+                      <th class="num" data-i18n="dashboard.dailyColProfit">Bénéfice</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyMonthlyBody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navigation mobile">
+      <button type="button" class="bottom-nav-item active" data-view="dashboard">
+        <span class="nav-icon" data-icon="dashboard"></span>
+        <span data-i18n="nav.dashboard">Tableau de bord</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-view="products">
+        <span class="nav-icon" data-icon="products"></span>
+        <span data-i18n="nav.products">Produits</span>
+      </button>
+      <button type="button" class="bottom-nav-item bottom-nav-cta" data-view="sell">
+        <span class="cta-circle" data-icon="sale"></span>
+        <span data-i18n="nav.sell">Vendre</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-view="history">
+        <span class="nav-icon" data-icon="history"></span>
+        <span data-i18n="nav.history">Historique</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: Add / Edit Product -->
+  <div class="modal-backdrop" id="productModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <div class="modal-header">
+        <h2 id="productModalTitle" data-i18n="products.modalAddTitle">Ajouter un produit</h2>
+        <button type="button" class="icon-btn" data-close-modal="productModal" aria-label="Close">
+          <span data-icon="close"></span>
+        </button>
+      </div>
+      <form id="productForm" novalidate>
+        <input type="hidden" id="prodIdInput" />
+        <div class="modal-body">
+          <!-- Image Uploader -->
+          <div class="form-group">
+            <label data-i18n="products.fieldImage">Image du produit</label>
+            <div class="image-uploader">
+              <div class="image-preview" id="prodImagePreview">
+                <span data-icon="image"></span>
+              </div>
+              <div class="image-uploader-actions">
+                <input type="file" id="prodImageFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+                <button type="button" class="btn btn-secondary btn-sm" id="chooseImageBtn">
+                  <span class="btn-icon" data-icon="upload"></span>
+                  <span id="chooseImageBtnText" data-i18n="products.chooseImage">Choisir une image</span>
+                </button>
+                <button type="button" class="btn btn-ghost-danger btn-sm" id="removeImageBtn" hidden data-i18n="products.removeImage">Retirer l'image</button>
+                <p class="form-hint" data-i18n="products.imageHint">JPG, PNG ou WebP (max 5 Mo)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prodNameInput" data-i18n="products.fieldName">Nom du produit</label>
+            <input
+              type="text"
+              id="prodNameInput"
+              required
+              maxlength="180"
+              data-i18n-placeholder="products.fieldNamePlaceholder"
+              placeholder="Ex : iPhone 15 128 Go Noir"
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prodCategoryInput" data-i18n="products.fieldCategory">Catégorie</label>
+              <select id="prodCategoryInput" required>
+                <option value="smartphones" data-i18n="categories.smartphones">Smartphones</option>
+                <option value="tablets" data-i18n="categories.tablets">Tablettes</option>
+                <option value="computers" data-i18n="categories.computers">Ordinateurs & PC portables</option>
+                <option value="accessories" data-i18n="categories.accessories">Accessoires</option>
+                <option value="other" data-i18n="categories.other">Autres appareils</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prodQtyInput" data-i18n="products.fieldQuantity">Quantité en stock</label>
+              <input type="number" id="prodQtyInput" min="0" step="1" value="0" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prodPurchaseInput" data-i18n="products.fieldPurchasePrice">Prix d'achat (DH)</label>
+              <input type="number" id="prodPurchaseInput" min="0" step="0.01" placeholder="0" required />
+            </div>
+            <div class="form-group">
+              <label for="prodSellingInput" data-i18n="products.fieldSellingPrice">Prix de vente (DH)</label>
+              <input type="number" id="prodSellingInput" min="0" step="0.01" placeholder="0" required />
+            </div>
+          </div>
+
+          <div class="profit-preview-box" id="prodProfitPreviewBox">
+            <span data-i18n="products.profitPreview">Bénéfice estimé par unité</span>
+            <strong id="prodProfitPreviewValue">0 DH</strong>
+          </div>
+          <div class="inline-alert warning" id="prodLossWarning" hidden data-i18n="products.lossWarning">
+            Attention : le prix de vente est inférieur au prix d'achat.
+          </div>
+          <div class="inline-alert error" id="prodFormError" hidden></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="productModal" data-i18n="products.cancelBtn">Annuler</button>
+          <button type="submit" class="btn btn-primary" id="saveProductBtn" data-i18n="products.addSaveBtn">Ajouter le produit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Delete Confirmation -->
+  <div class="modal-backdrop" id="deleteModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-header">
+        <h2 id="deleteModalTitle" data-i18n="products.deleteConfirmTitle">Supprimer ce produit ?</h2>
+        <button type="button" class="icon-btn" data-close-modal="deleteModal" aria-label="Close">
+          <span data-icon="close"></span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-copy" id="deleteModalBody"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="deleteModal" data-i18n="products.cancelBtn">Annuler</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn" data-i18n="products.deleteConfirmBtn">Oui, supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings & Supabase Configuration -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle" data-i18n="settings.title">Paramètres & Supabase</h2>
+          <p class="modal-subtitle" data-i18n="settings.subtitle">Connexion cloud, alertes de stock et sécurité</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="settingsModal" aria-label="Close">
+          <span data-icon="close"></span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label data-i18n="settings.langLabel">Langue de l'interface</label>
+          <div class="lang-switcher lang-switcher-wide">
+            <button type="button" class="lang-btn active" data-lang="fr">Français (LTR)</button>
+            <button type="button" class="lang-btn" data-lang="dar">الدارجة المغربية (RTL)</button>
+          </div>
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <h3 class="section-heading" data-i18n="settings.connectionSection">Connexion Supabase</h3>
+
+        <form id="settingsForm" novalidate>
+          <div class="form-group">
+            <label for="cfgUrlInput" data-i18n="settings.supabaseUrl">URL du projet Supabase</label>
+            <input
+              type="url"
+              id="cfgUrlInput"
+              dir="ltr"
+              data-i18n-placeholder="settings.supabaseUrlPlaceholder"
+              placeholder="https://xxxxxxxx.supabase.co"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="cfgKeyInput" data-i18n="settings.supabaseKey">Clé publique (anon / publishable)</label>
+            <input
+              type="text"
+              id="cfgKeyInput"
+              dir="ltr"
+              autocomplete="off"
+              data-i18n-placeholder="settings.supabaseKeyPlaceholder"
+              placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cfgBucketInput" data-i18n="settings.bucketLabel">Nom du bucket Storage</label>
+              <input type="text" id="cfgBucketInput" dir="ltr" value="product-images" />
+            </div>
+            <div class="form-group">
+              <label for="cfgThresholdInput" data-i18n="settings.thresholdLabel">Seuil d'alerte stock faible</label>
+              <input type="number" id="cfgThresholdInput" min="0" step="1" value="3" />
+            </div>
+          </div>
+
+          <div class="inline-alert error" id="settingsError" hidden></div>
+
+          <div class="security-box">
+            <span class="note-icon" data-icon="shield"></span>
+            <div>
+              <strong data-i18n="settings.securityTitle">Informations importantes de sécurité</strong>
+              <p data-i18n="settings.securityBody"></p>
+            </div>
+          </div>
+
+          <div class="settings-actions-row">
+            <button type="submit" class="btn btn-primary" id="saveSettingsBtn" data-i18n="settings.testAndSave">Tester et enregistrer</button>
+            <button type="button" class="btn btn-secondary" id="togglePreviewBtn"></button>
+            <button type="button" class="btn btn-ghost-danger" id="disconnectSupabaseBtn" hidden data-i18n="settings.disconnect">Déconnecter</button>
+          </div>
+        </form>
+
+        <div class="preview-tools" id="previewTools" hidden>
+          <p class="form-hint" data-i18n="settings.demoDataNote"></p>
+          <button type="button" class="btn btn-secondary btn-sm" id="resetDemoBtn" data-i18n="settings.resetDemoData">Réinitialiser les données de démo</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="settingsModal" data-i18n="settings.closeBtn">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Official Supabase JS SDK (v2) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Default Configuration (copy config.example.js to config.js and uncomment below to hardcode public anon config) -->
+  <script src="config.example.js"></script>
+  <!-- <script src="config.js"></script> -->
+  <script src="translations.js"></script>
+  <script src="supabase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
