@@ -814,6 +814,9 @@ img {
    ============================================================================ */
 
 .card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -1073,12 +1076,21 @@ img {
   color: var(--text-muted);
 }
 
-/* Dashboard Grid */
+/* Dashboard Grid — strict minmax(0, ...) prevents wide children from stretching cards */
 .dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 18px;
   margin-bottom: 18px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.dashboard-grid > *,
+.sell-layout > *,
+.sell-side-col > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .dashboard-grid-bottom {
@@ -1242,6 +1254,9 @@ img {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   max-height: 310px;
   overflow-y: auto;
 }
@@ -1843,7 +1858,10 @@ img {
 
 .table-wrap {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .data-table {
@@ -2209,20 +2227,23 @@ img {
 
 .empty-state {
   grid-column: 1 / -1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   gap: 10px;
-  padding: 46px 24px;
+  padding: 40px 20px;
   background: var(--surface);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
 }
 
 .empty-state-compact {
-  padding: 28px 16px;
+  padding: 24px 16px;
   background: var(--surface-subtle);
   border-radius: var(--radius-md);
 }
@@ -2503,7 +2524,7 @@ img {
   .dashboard-grid-bottom,
   .dashboard-grid-equal,
   .sell-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2851,19 +2872,89 @@ img {
     font-size: 1.05rem;
   }
 
-  /* Clean mobile card padding */
+  /* Uniform card sizing, spacing, and typography across every page */
   .card {
-    padding: 14px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 15px;
     border-radius: 16px;
   }
 
+  .dashboard-grid,
+  .dashboard-grid-bottom,
+  .dashboard-grid-equal,
+  .sell-layout,
+  .sell-side-col {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
   .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
     margin-bottom: 12px;
     gap: 8px;
+    min-width: 0;
+  }
+
+  .card-header > div {
+    min-width: 0;
+    flex: 1;
   }
 
   .card-title {
     font-size: 0.96rem;
+    line-height: 1.25;
+  }
+
+  .card-subtitle {
+    font-size: 0.78rem;
+  }
+
+  .chart-card .card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .link-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 0.82rem;
+    padding: 5px 9px;
+  }
+
+  /* Compact summary tables fit cleanly on phones without stretching cards */
+  .data-table {
+    font-size: 0.78rem;
+  }
+
+  .data-table th {
+    padding: 9px 7px;
+    font-size: 0.67rem;
+    letter-spacing: 0.02em;
+  }
+
+  .data-table td {
+    padding: 10px 7px;
+  }
+
+  .empty-state-compact {
+    padding: 20px 14px;
+    gap: 10px;
+  }
+
+  .empty-state-compact p {
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
+
+  .empty-state-compact .btn {
+    width: 100%;
+    max-width: 260px;
+    min-height: 42px;
   }
 
   /* Full-width balanced action buttons — NEVER cut off */
@@ -2931,7 +3022,7 @@ img {
   .custom-range {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
   }
 
@@ -2986,8 +3077,8 @@ img {
 
   /* Product cards optimized for thumbs */
   .products-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 
   .product-media {
@@ -3048,7 +3139,7 @@ img {
 
   /* Forms & Category modal */
   .form-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 
