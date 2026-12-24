@@ -12,8 +12,10 @@
     CONFIG: "yasserstocks_supabase_config_v1",
     PREVIEW_MODE: "yasserstocks_local_preview_v1",
     THRESHOLD: "yasserstocks_low_stock_threshold_v1",
-    LOCAL_PRODUCTS: "yasserstocks_local_products_v1",
-    LOCAL_SALES: "yasserstocks_local_sales_v1"
+    LOCAL_PRODUCTS: "yasserstocks_local_products_v2",
+    LOCAL_SALES: "yasserstocks_local_sales_v2",
+    LEGACY_LOCAL_PRODUCTS: "yasserstocks_local_products_v1",
+    LEGACY_LOCAL_SALES: "yasserstocks_local_sales_v1"
   };
 
   const IDB_NAME = "yasserstocks_cache_v1";
@@ -188,138 +190,8 @@
     });
   }
 
-  function createSeedPreviewData() {
-    const now = Date.now();
-    const day = 86400000;
-    const products = [
-      {
-        id: "11111111-1111-4111-8111-111111111101",
-        name: "iPhone 15 128 Go Noir",
-        category: "smartphones",
-        image_url: "",
-        purchase_price: 6800,
-        selling_price: 7600,
-        quantity: 6,
-        created_at: new Date(now - 14 * day).toISOString(),
-        updated_at: new Date(now - 1 * day).toISOString()
-      },
-      {
-        id: "11111111-1111-4111-8111-111111111102",
-        name: "Samsung Galaxy A55 5G",
-        category: "smartphones",
-        image_url: "",
-        purchase_price: 2700,
-        selling_price: 3250,
-        quantity: 2,
-        created_at: new Date(now - 12 * day).toISOString(),
-        updated_at: new Date(now - 2 * day).toISOString()
-      },
-      {
-        id: "11111111-1111-4111-8111-111111111103",
-        name: "iPad Air M2 11\"",
-        category: "tablets",
-        image_url: "",
-        purchase_price: 5400,
-        selling_price: 6200,
-        quantity: 4,
-        created_at: new Date(now - 10 * day).toISOString(),
-        updated_at: new Date(now - 3 * day).toISOString()
-      },
-      {
-        id: "11111111-1111-4111-8111-111111111104",
-        name: "MacBook Air M2 256 Go",
-        category: "computers",
-        image_url: "",
-        purchase_price: 8900,
-        selling_price: 9950,
-        quantity: 3,
-        created_at: new Date(now - 20 * day).toISOString(),
-        updated_at: new Date(now - 1 * day).toISOString()
-      },
-      {
-        id: "11111111-1111-4111-8111-111111111105",
-        name: "Chargeur Rapide USB-C 20W",
-        category: "accessories",
-        image_url: "",
-        purchase_price: 75,
-        selling_price: 150,
-        quantity: 24,
-        created_at: new Date(now - 18 * day).toISOString(),
-        updated_at: new Date(now - 2 * day).toISOString()
-      },
-      {
-        id: "11111111-1111-4111-8111-111111111106",
-        name: "AirPods Pro 2ème gén.",
-        category: "accessories",
-        image_url: "",
-        purchase_price: 1650,
-        selling_price: 2100,
-        quantity: 1,
-        created_at: new Date(now - 9 * day).toISOString(),
-        updated_at: new Date(now - 1 * day).toISOString()
-      },
-      {
-        id: "11111111-1111-4111-8111-111111111107",
-        name: "HP Pavilion 15 i5 16 Go",
-        category: "computers",
-        image_url: "",
-        purchase_price: 4900,
-        selling_price: 5750,
-        quantity: 0,
-        created_at: new Date(now - 22 * day).toISOString(),
-        updated_at: new Date(now - 1 * day).toISOString()
-      },
-      {
-        id: "11111111-1111-4111-8111-111111111108",
-        name: "Montre Connectée Redmi Watch 4",
-        category: "other",
-        image_url: "",
-        purchase_price: 580,
-        selling_price: 790,
-        quantity: 8,
-        created_at: new Date(now - 8 * day).toISOString(),
-        updated_at: new Date(now - 2 * day).toISOString()
-      }
-    ];
-
-    function makeSale(idx, product, qty, daysAgo, hoursOffset) {
-      const revenue = roundMoney(product.selling_price * qty);
-      const cost = roundMoney(product.purchase_price * qty);
-      const profit = roundMoney(revenue - cost);
-      const d = new Date(now - daysAgo * day);
-      d.setHours(Math.min(20, Math.max(9, 10 + hoursOffset)), (idx * 17) % 60, 0, 0);
-      return {
-        id: "22222222-2222-4222-8222-" + String(100000000000 + idx),
-        product_id: product.id,
-        product_name_snapshot: product.name,
-        product_image_snapshot: product.image_url || "",
-        purchase_price_snapshot: product.purchase_price,
-        selling_price_snapshot: product.selling_price,
-        quantity: qty,
-        revenue,
-        cost,
-        profit,
-        client_request_id: "seed-" + idx,
-        created_at: d.toISOString()
-      };
-    }
-
-    const sales = [
-      makeSale(1, products[1], 1, 0, 1),
-      makeSale(2, products[4], 3, 0, 3),
-      makeSale(3, products[5], 1, 0, 4),
-      makeSale(4, products[0], 1, 1, 2),
-      makeSale(5, products[4], 2, 1, 5),
-      makeSale(6, products[7], 2, 2, 1),
-      makeSale(7, products[2], 1, 3, 3),
-      makeSale(8, products[3], 1, 4, 2),
-      makeSale(9, products[1], 2, 5, 4),
-      makeSale(10, products[4], 4, 6, 1),
-      makeSale(11, products[6], 1, 9, 3),
-      makeSale(12, products[0], 1, 12, 2)
-    ];
-
-    return { products, sales };
+  function createEmptyLocalData() {
+    return { products: [], sales: [] };
   }
 
   /**
@@ -415,17 +287,23 @@
     },
 
     ensurePreviewSeed() {
+      // Remove legacy v1 demo-seeded storage keys if present
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_LOCAL_PRODUCTS);
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_LOCAL_SALES);
+
       if (!localStorage.getItem(STORAGE_KEYS.LOCAL_PRODUCTS) || !localStorage.getItem(STORAGE_KEYS.LOCAL_SALES)) {
-        const seed = createSeedPreviewData();
-        localStorage.setItem(STORAGE_KEYS.LOCAL_PRODUCTS, JSON.stringify(seed.products));
-        localStorage.setItem(STORAGE_KEYS.LOCAL_SALES, JSON.stringify(seed.sales));
+        const empty = createEmptyLocalData();
+        localStorage.setItem(STORAGE_KEYS.LOCAL_PRODUCTS, JSON.stringify(empty.products));
+        localStorage.setItem(STORAGE_KEYS.LOCAL_SALES, JSON.stringify(empty.sales));
       }
     },
 
     resetPreviewData() {
-      const seed = createSeedPreviewData();
-      localStorage.setItem(STORAGE_KEYS.LOCAL_PRODUCTS, JSON.stringify(seed.products));
-      localStorage.setItem(STORAGE_KEYS.LOCAL_SALES, JSON.stringify(seed.sales));
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_LOCAL_PRODUCTS);
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_LOCAL_SALES);
+      const empty = createEmptyLocalData();
+      localStorage.setItem(STORAGE_KEYS.LOCAL_PRODUCTS, JSON.stringify(empty.products));
+      localStorage.setItem(STORAGE_KEYS.LOCAL_SALES, JSON.stringify(empty.sales));
     },
 
     enablePreviewMode() {

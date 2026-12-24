@@ -232,7 +232,7 @@
         savedMsg: "Connexion Supabase vérifiée et enregistrée.",
         connectionFailed: "Impossible de se connecter à Supabase. Vérifiez l'URL, la clé anon et que les scripts SQL ont été exécutés.",
         closeBtn: "Fermer",
-        resetDemoData: "Réinitialiser les données de démo",
+        resetDemoData: "Vider les données locales",
         demoDataNote: "Le mode local stocke les données uniquement dans ce navigateur (IndexedDB / localStorage) pour tester l'application.",
         langLabel: "Langue de l'interface"
       },
@@ -256,7 +256,7 @@
         productNotFound: "Ce produit n'existe plus.",
         duplicateBlocked: "Cette vente est déjà enregistrée.",
         localPreviewEnabled: "Mode aperçu local activé.",
-        demoReset: "Données de démonstration réinitialisées.",
+        demoReset: "Données locales vidées.",
         disconnected: "Déconnecté de Supabase.",
         offlineAction: "Vous êtes hors ligne. Vérifiez votre connexion pour enregistrer."
       }
@@ -489,7 +489,7 @@
         savedMsg: "تم التأكد من ربط Supabase وتسجيل الإعدادات.",
         connectionFailed: "ما قدرناش نتصلو بـ Supabase. تأكد من الرابط والمفتاح ومن تشغيل ملفات SQL.",
         closeBtn: "سد",
-        resetDemoData: "رجّع بيانات التجربة",
+        resetDemoData: "مسح البيانات المحلية",
         demoDataNote: "الوضع المحلي كيخزن البيانات غير فهاد المتصفح باش تجرب التطبيق.",
         langLabel: "لغة التطبيق"
       },
@@ -513,7 +513,7 @@
         productNotFound: "هاد المنتوج ما بقاش.",
         duplicateBlocked: "هاد البيعة تسجلات قبل.",
         localPreviewEnabled: "تفعّل وضع المعاينة المحلي.",
-        demoReset: "ترجّعو بيانات التجربة.",
+        demoReset: "تمسحو البيانات المحلية.",
         disconnected: "تقطع الاتصال مع Supabase.",
         offlineAction: "ما كاينش أنترنيت دابا. تأكد من الاتصال باش تسجل."
       }
