@@ -130,10 +130,10 @@
           <div class="page-header">
             <div>
               <h1 class="page-title" id="dashboardTitle" data-i18n="dashboard.title">Tableau de bord</h1>
-              <p class="page-subtitle" data-i18n="dashboard.subtitle">Vue d'ensemble de votre boutique électronique</p>
+              <p class="page-subtitle" data-i18n="dashboard.subtitle">Vue d'ensemble de votre boutique d'accessoires auto</p>
             </div>
-            <div class="page-actions">
-              <button type="button" class="btn btn-secondary btn-icon-only" id="refreshBtn" title="Actualiser">
+            <div class="page-actions page-actions-dashboard">
+              <button type="button" class="btn btn-secondary btn-icon-only" id="refreshBtn" title="Actualiser" aria-label="Actualiser">
                 <span data-icon="refresh"></span>
               </button>
               <button type="button" class="btn btn-secondary" id="dashAddProductBtn">
@@ -494,9 +494,9 @@
             </article>
           </div>
 
-          <!-- Sales Register Table -->
-          <article class="card">
-            <div class="table-wrap">
+          <!-- Sales Register Table (Desktop) + Cards (Mobile) -->
+          <article class="card history-register-card">
+            <div class="table-wrap desktop-only-table">
               <table class="data-table sales-history-table">
                 <thead>
                   <tr>
@@ -512,6 +512,7 @@
                 <tbody id="historyTableBody"></tbody>
               </table>
             </div>
+            <div class="mobile-sales-cards" id="historyMobileList"></div>
           </article>
 
           <!-- Daily & Monthly Totals -->
@@ -562,19 +563,19 @@
     <nav class="bottom-nav" aria-label="Navigation mobile">
       <button type="button" class="bottom-nav-item active" data-view="dashboard">
         <span class="nav-icon" data-icon="dashboard"></span>
-        <span data-i18n="nav.dashboard">Tableau de bord</span>
+        <span class="bottom-nav-label" data-i18n="nav.dashboardShort">Accueil</span>
       </button>
       <button type="button" class="bottom-nav-item" data-view="products">
         <span class="nav-icon" data-icon="products"></span>
-        <span data-i18n="nav.products">Produits</span>
+        <span class="bottom-nav-label" data-i18n="nav.products">Produits</span>
       </button>
       <button type="button" class="bottom-nav-item bottom-nav-cta" data-view="sell">
         <span class="cta-circle" data-icon="sale"></span>
-        <span data-i18n="nav.sell">Vendre</span>
+        <span class="bottom-nav-label" data-i18n="nav.sell">Vendre</span>
       </button>
       <button type="button" class="bottom-nav-item" data-view="history">
         <span class="nav-icon" data-icon="history"></span>
-        <span data-i18n="nav.history">Historique</span>
+        <span class="bottom-nav-label" data-i18n="nav.historyShort">Historique</span>
       </button>
     </nav>
   </div>

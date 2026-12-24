@@ -20,9 +20,11 @@
       },
       nav: {
         dashboard: "Tableau de bord",
+        dashboardShort: "Accueil",
         products: "Produits",
         sell: "Vendre",
         history: "Historique des ventes",
+        historyShort: "Historique",
         settings: "Paramètres",
         quickSale: "Nouvelle vente",
         addProduct: "Ajouter un produit",
@@ -296,9 +298,11 @@
       },
       nav: {
         dashboard: "لوحة التحكم",
+        dashboardShort: "الرئيسية",
         products: "المنتوجات",
         sell: "بيع",
         history: "سجل المبيعات",
+        historyShort: "السجل",
         settings: "الإعدادات",
         quickSale: "بيعة جديدة",
         addProduct: "زيد منتوج",

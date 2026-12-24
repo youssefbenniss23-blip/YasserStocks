@@ -800,7 +800,7 @@
     });
 
     container.innerHTML = `
-      <svg class="chart-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeHtml(t("dashboard.chartTitle"))}">
+      <svg class="chart-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeHtml(t("dashboard.chartTitle"))}">
         <defs>
           <linearGradient id="ysRevGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="${isDark ? "#60A5FA" : "#3B82F6"}" />
@@ -1080,7 +1080,7 @@
           <div class="empty-icon">${ICONS.products}</div>
           <h3>${escapeHtml(t("products.emptyTitle"))}</h3>
           <p>${escapeHtml(t("products.emptyBody"))}</p>
-          <button type="button" class="btn btn-primary" id="emptyAddProdBtn">${ICONS.plus}<span>${escapeHtml(t("products.addBtn"))}</span></button>
+          <button type="button" class="btn btn-primary" id="emptyAddProdBtn"><span class="btn-icon">${ICONS.plus}</span><span>${escapeHtml(t("products.addBtn"))}</span></button>
         </div>
       `;
       const btn = document.getElementById("emptyAddProdBtn");
@@ -1176,8 +1176,8 @@
                 <button type="button" class="btn btn-secondary btn-sm" data-edit-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.edit"))}">
                   ${escapeHtml(t("products.edit"))}
                 </button>
-                <button type="button" class="btn btn-ghost-danger btn-sm" data-delete-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.delete"))}">
-                  ${ICONS.trash}
+                <button type="button" class="btn btn-ghost-danger btn-icon-danger" data-delete-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.delete"))}" aria-label="${escapeHtml(t("products.delete"))}">
+                  <span class="btn-icon">${ICONS.trash}</span>
                 </button>
               </div>
             </div>
@@ -1635,8 +1635,12 @@
     histProfEl.className = totalProfit < 0 ? "text-danger" : "text-profit";
 
     const tbody = document.getElementById("historyTableBody");
+    const mobileList = document.getElementById("historyMobileList");
     if (filtered.length === 0) {
       tbody.innerHTML = `<tr><td colspan="7" class="table-empty">${escapeHtml(t("history.emptyTitle"))} — ${escapeHtml(t("history.emptyBody"))}</td></tr>`;
+      if (mobileList) {
+        mobileList.innerHTML = `<div class="empty-state empty-state-compact"><h3>${escapeHtml(t("history.emptyTitle"))}</h3><p>${escapeHtml(t("history.emptyBody"))}</p></div>`;
+      }
     } else {
       tbody.innerHTML = filtered
         .map((s) => {
@@ -1664,6 +1668,48 @@
           `;
         })
         .join("");
+
+      if (mobileList) {
+        mobileList.innerHTML = filtered
+          .map((s) => {
+            const img = getProductImageForSale(s);
+            const prod = state.products.find((p) => p.id === s.product_id);
+            const cat = prod ? prod.category : "other";
+            const deletedTag = !prod && s.product_id ? `<span class="cat-badge">${escapeHtml(t("history.deletedProduct"))}</span>` : "";
+            const isLoss = Number(s.profit) < 0;
+            return `
+              <article class="mobile-sale-card">
+                <div class="mobile-sale-top">
+                  ${renderThumbHtml(img, cat)}
+                  <div class="mobile-sale-title-wrap">
+                    <div class="mobile-sale-title">${escapeHtml(s.product_name_snapshot)}</div>
+                    <div class="mobile-sale-date">${escapeHtml(formatDateTime(s.created_at))} ${deletedTag}</div>
+                  </div>
+                  <span class="count-pill neutral">×${formatInt(s.quantity)}</span>
+                </div>
+                <div class="mobile-sale-metrics">
+                  <div class="m-metric">
+                    <span>${escapeHtml(t("history.colPurchase"))}</span>
+                    <strong>${escapeHtml(formatMoney(s.purchase_price_snapshot))}</strong>
+                  </div>
+                  <div class="m-metric">
+                    <span>${escapeHtml(t("history.colSelling"))}</span>
+                    <strong>${escapeHtml(formatMoney(s.selling_price_snapshot))}</strong>
+                  </div>
+                  <div class="m-metric">
+                    <span>${escapeHtml(t("history.colRevenue"))}</span>
+                    <strong class="text-revenue">${escapeHtml(formatMoney(s.revenue))}</strong>
+                  </div>
+                  <div class="m-metric">
+                    <span>${escapeHtml(t("history.colProfit"))}</span>
+                    <strong class="${isLoss ? "text-danger" : "text-profit"}">${isLoss ? "" : "+"}${escapeHtml(formatMoney(s.profit))}</strong>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
     }
 
     // Daily Totals
