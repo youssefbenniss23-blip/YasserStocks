@@ -25,7 +25,9 @@
         history: "Historique des ventes",
         settings: "Paramètres",
         quickSale: "Nouvelle vente",
-        addProduct: "Ajouter un produit"
+        addProduct: "Ajouter un produit",
+        darkMode: "Mode sombre",
+        lightMode: "Mode clair"
       },
       status: {
         synced: "Synchronisé",
@@ -299,7 +301,9 @@
         history: "سجل المبيعات",
         settings: "الإعدادات",
         quickSale: "بيعة جديدة",
-        addProduct: "زيد منتوج"
+        addProduct: "زيد منتوج",
+        darkMode: "الوضع الليلي",
+        lightMode: "الوضع النهاري"
       },
       status: {
         synced: "متزامن",

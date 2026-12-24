@@ -3,9 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="theme-color" content="#FFFFFF" id="metaThemeColor" />
   <meta name="description" content="YasserStocks — Gestion de stock, ventes et bénéfices pour boutique d'accessoires de voiture." />
   <title>YasserStocks — Gestion de stock accessoires auto</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("yasserstocks_theme");
+        var theme = saved === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        var meta = document.getElementById("metaThemeColor");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#090D16" : "#FFFFFF");
+      } catch (_e) {}
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -53,9 +64,14 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="lang-switcher" role="group" aria-label="Language">
-          <button type="button" class="lang-btn active" data-lang="fr">FR</button>
-          <button type="button" class="lang-btn" data-lang="dar">الدارجة</button>
+        <div class="footer-controls-row">
+          <div class="lang-switcher" role="group" aria-label="Language">
+            <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+            <button type="button" class="lang-btn" data-lang="dar">الدارجة</button>
+          </div>
+          <button type="button" class="theme-toggle-btn" id="sidebarThemeToggle" aria-label="Mode sombre" title="Mode sombre">
+            <span class="theme-icon" data-theme-icon></span>
+          </button>
         </div>
 
         <button type="button" class="sync-pill" id="sidebarSyncPill" title="Synchronisation">
@@ -81,6 +97,9 @@
         <div class="mobile-actions">
           <button type="button" class="sync-dot-btn" id="mobileSyncBtn" aria-label="Status">
             <span class="sync-dot" id="mobileSyncDot"></span>
+          </button>
+          <button type="button" class="theme-toggle-btn theme-toggle-sm" id="mobileThemeToggle" aria-label="Mode sombre" title="Mode sombre">
+            <span class="theme-icon" data-theme-icon></span>
           </button>
           <div class="lang-switcher lang-switcher-sm" role="group" aria-label="Language">
             <button type="button" class="lang-btn active" data-lang="fr">FR</button>

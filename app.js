@@ -56,7 +56,11 @@
     alert:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>',
     tag:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>'
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>',
+    moon:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    sun:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
   };
 
   // ===========================================================================
@@ -64,6 +68,7 @@
   // ===========================================================================
   const state = {
     lang: localStorage.getItem("yasserstocks_lang") === "dar" ? "dar" : "fr",
+    theme: localStorage.getItem("yasserstocks_theme") === "dark" ? "dark" : "light",
     view: "dashboard",
     products: [],
     sales: [],
@@ -240,6 +245,34 @@
     });
   }
 
+  function applyTheme(theme) {
+    state.theme = theme === "dark" ? "dark" : "light";
+    localStorage.setItem("yasserstocks_theme", state.theme);
+    document.documentElement.setAttribute("data-theme", state.theme);
+    const meta = document.getElementById("metaThemeColor");
+    if (meta) meta.setAttribute("content", state.theme === "dark" ? "#090D16" : "#FFFFFF");
+
+    const label = state.theme === "dark" ? t("nav.lightMode") : t("nav.darkMode");
+    const iconSvg = state.theme === "dark" ? ICONS.sun : ICONS.moon;
+
+    document.querySelectorAll("[data-theme-icon]").forEach((el) => {
+      el.innerHTML = iconSvg;
+    });
+    ["sidebarThemeToggle", "mobileThemeToggle"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+      }
+    });
+
+    if (state.view === "dashboard") renderDashboard();
+  }
+
+  function toggleTheme() {
+    applyTheme(state.theme === "dark" ? "light" : "dark");
+  }
+
   function applyLanguage(lang) {
     state.lang = lang === "dar" ? "dar" : "fr";
     localStorage.setItem("yasserstocks_lang", state.lang);
@@ -263,6 +296,7 @@
 
     renderSyncStatus();
     renderModeBanner();
+    applyTheme(state.theme);
     renderAll();
   }
 
@@ -715,6 +749,12 @@
     const niceMax = Math.ceil((maxVal * 1.15) / 100) * 100;
     const ticks = 4;
 
+    const isDark = state.theme === "dark";
+    const gridColor = isDark ? "#1E293B" : "#E2E8F0";
+    const labelColor = isDark ? "#94A3B8" : "#64748B";
+    const revFill = "url(#ysRevGrad)";
+    const profFill = "url(#ysProfGrad)";
+
     let gridSvg = "";
     for (let i = 0; i <= ticks; i++) {
       const ratio = i / ticks;
@@ -722,8 +762,8 @@
       const val = Math.round(niceMax * ratio);
       const label = val >= 1000 ? `${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : String(val);
       gridSvg += `
-        <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="${i === 0 ? "0" : "4 4"}" />
-        <text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" fill="#64748B" font-size="11" font-variant-numeric="tabular-nums">${escapeHtml(label)}</text>
+        <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="${gridColor}" stroke-dasharray="${i === 0 ? "0" : "4 4"}" />
+        <text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" fill="${labelColor}" font-size="11" font-variant-numeric="tabular-nums">${escapeHtml(label)}</text>
       `;
     }
 
@@ -748,11 +788,11 @@
       barsSvg += `
         <g class="chart-bar-group" data-idx="${idx}">
           <rect class="chart-hover-bg" x="${padLeft + slotW * idx}" y="${padTop}" width="${slotW}" height="${plotH}" rx="6" />
-          ${revH > 0 ? `<rect x="${revX}" y="${revY}" width="${barW}" height="${revH}" rx="${Math.min(5, barW / 2)}" fill="#2563EB" />` : ""}
-          ${profH > 0 ? `<rect x="${profX}" y="${profY}" width="${barW}" height="${profH}" rx="${Math.min(5, barW / 2)}" fill="#059669" />` : ""}
+          ${revH > 0 ? `<rect x="${revX}" y="${revY}" width="${barW}" height="${revH}" rx="${Math.min(5, barW / 2)}" fill="${revFill}" />` : ""}
+          ${profH > 0 ? `<rect x="${profX}" y="${profY}" width="${barW}" height="${profH}" rx="${Math.min(5, barW / 2)}" fill="${profFill}" />` : ""}
           ${
             showLabel
-              ? `<text x="${centerX}" y="${height - 10}" text-anchor="middle" fill="#64748B" font-size="11">${escapeHtml(formatShortDate(d.dateKey))}</text>`
+              ? `<text x="${centerX}" y="${height - 10}" text-anchor="middle" fill="${labelColor}" font-size="11">${escapeHtml(formatShortDate(d.dateKey))}</text>`
               : ""
           }
         </g>
@@ -761,6 +801,16 @@
 
     container.innerHTML = `
       <svg class="chart-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeHtml(t("dashboard.chartTitle"))}">
+        <defs>
+          <linearGradient id="ysRevGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${isDark ? "#60A5FA" : "#3B82F6"}" />
+            <stop offset="100%" stop-color="${isDark ? "#2563EB" : "#1D4ED8"}" />
+          </linearGradient>
+          <linearGradient id="ysProfGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${isDark ? "#34D399" : "#10B981"}" />
+            <stop offset="100%" stop-color="${isDark ? "#059669" : "#047857"}" />
+          </linearGradient>
+        </defs>
         ${gridSvg}
         ${barsSvg}
       </svg>
@@ -1946,6 +1996,10 @@
     document.getElementById("mobileSyncBtn").addEventListener("click", () => loadAllData(true));
     window.addEventListener("hashchange", checkParametreRoute);
     window.addEventListener("popstate", checkParametreRoute);
+
+    // Theme toggles (desktop sidebar + mobile header)
+    document.getElementById("sidebarThemeToggle").addEventListener("click", toggleTheme);
+    document.getElementById("mobileThemeToggle").addEventListener("click", toggleTheme);
 
     // Language switchers
     document.querySelectorAll(".lang-btn").forEach((btn) => {
