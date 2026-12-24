@@ -1794,9 +1794,33 @@
   // ===========================================================================
   // MODAL HELPERS & GLOBAL RENDER
   // ===========================================================================
+  function checkParametreRoute() {
+    const path = String(window.location.pathname || "").toLowerCase().replace(/\/+$/, "");
+    const hash = String(window.location.hash || "").toLowerCase().replace(/\/+$/, "");
+    const search = String(window.location.search || "").toLowerCase();
+    const wantsSettings =
+      path.endsWith("/parametre") ||
+      path.endsWith("/parametres") ||
+      hash === "#/parametre" ||
+      hash === "#parametre" ||
+      hash === "#/parametres" ||
+      hash === "#parametres" ||
+      search.includes("parametre");
+
+    if (wantsSettings) {
+      openSettingsModal();
+    }
+  }
+
   function closeModal(modalId) {
     const el = document.getElementById(modalId);
     if (el) el.hidden = true;
+    if (modalId === "settingsModal") {
+      const hash = String(window.location.hash || "").toLowerCase();
+      if (hash.includes("parametre")) {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    }
   }
 
   function renderAll() {
@@ -1916,11 +1940,12 @@
       }
     });
 
-    // Settings openers
-    document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
-    document.getElementById("mobileSettingsBtn").addEventListener("click", openSettingsModal);
-    document.getElementById("sidebarSyncPill").addEventListener("click", openSettingsModal);
-    document.getElementById("mobileSyncBtn").addEventListener("click", openSettingsModal);
+    // Settings modal stays hidden from normal navigation and opens via /parametre
+    // Sync pills refresh data instead of opening settings
+    document.getElementById("sidebarSyncPill").addEventListener("click", () => loadAllData(true));
+    document.getElementById("mobileSyncBtn").addEventListener("click", () => loadAllData(true));
+    window.addEventListener("hashchange", checkParametreRoute);
+    window.addEventListener("popstate", checkParametreRoute);
 
     // Language switchers
     document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -2177,6 +2202,7 @@
     }
 
     await loadAllData(false);
+    checkParametreRoute();
   }
 
   if (document.readyState === "loading") {
