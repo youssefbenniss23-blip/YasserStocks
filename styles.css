@@ -2102,7 +2102,7 @@ img {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 100;
+  z-index: 150;
   animation: fadeIn 160ms ease;
 }
 
@@ -2114,7 +2114,8 @@ img {
 .modal {
   width: 100%;
   max-width: 560px;
-  max-height: 92vh;
+  max-height: 90vh;
+  max-height: 90dvh;
   background: var(--surface);
   border-radius: 20px;
   box-shadow: var(--shadow-lg);
@@ -2122,6 +2123,15 @@ img {
   flex-direction: column;
   overflow: hidden;
   animation: modalPop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Ensure <form> inside .modal stays constrained so .modal-body scrolls and .modal-footer NEVER clips */
+.modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .modal-sm {
@@ -2146,6 +2156,7 @@ img {
   gap: 12px;
   padding: 18px 22px;
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .modal-header h2 {
@@ -2162,7 +2173,11 @@ img {
 
 .modal-body {
   padding: 20px 22px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-copy {
@@ -2180,6 +2195,7 @@ img {
   padding: 14px 22px;
   border-top: 1px solid var(--border);
   background: var(--surface-subtle);
+  flex-shrink: 0;
 }
 
 /* ============================================================================
@@ -2724,7 +2740,8 @@ img {
   .modal-sm {
     width: 100%;
     max-width: 100%;
-    max-height: 92dvh;
+    max-height: 88vh;
+    max-height: 88dvh;
     border-radius: 24px 24px 0 0;
     animation: sheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -2742,21 +2759,29 @@ img {
 
   .modal-header {
     padding: 12px 16px 14px;
+    flex-shrink: 0;
   }
 
   .modal-body {
-    padding: 16px;
+    padding: 16px 16px 20px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
 
   .modal-footer {
-    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
-    gap: 8px;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    gap: 10px;
+    flex-shrink: 0;
+    background: var(--surface);
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
   }
 
   .modal-footer .btn {
     flex: 1;
-    min-height: 46px;
+    min-height: 48px;
+    font-size: 0.92rem;
   }
 
   @keyframes sheetUp {
