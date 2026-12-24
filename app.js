@@ -55,16 +55,8 @@
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
     alert:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>',
-    smartphones:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>',
-    tablets:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg>',
-    computers:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="12" x="3" y="4" rx="2"/><path d="M2 20h20"/></svg>',
-    accessories:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
-    other:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M9 2v2M15 20v2M9 20v2M20 15h2M20 9h2M2 15h2M2 9h2"/></svg>'
+    tag:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>'
   };
 
   // ===========================================================================
@@ -75,6 +67,9 @@
     view: "dashboard",
     products: [],
     sales: [],
+    categories: [],
+    categoriesMissing: false,
+    editingCategoryId: null,
     period: "today",
     customStart: "",
     customEnd: "",
@@ -216,15 +211,14 @@
   }
 
   function getCategoryLabel(cat) {
-    return t(`categories.${cat || "other"}`);
+    return String(cat || "").trim() || "—";
   }
 
-  function renderThumbHtml(imageUrl, category, extraClass = "") {
+  function renderThumbHtml(imageUrl, _category, extraClass = "") {
     if (imageUrl) {
       return `<div class="item-thumb ${extraClass}"><img src="${escapeHtml(imageUrl)}" alt="" loading="lazy" /></div>`;
     }
-    const icon = ICONS[category] || ICONS.box;
-    return `<div class="item-thumb ${extraClass}">${icon}</div>`;
+    return `<div class="item-thumb ${extraClass}">${ICONS.box}</div>`;
   }
 
   function getProductImageForSale(sale) {
@@ -301,6 +295,9 @@
     if (raw.includes("INVALID_IMAGE_TYPE")) return t("toast.invalidImageType");
     if (raw.includes("IMAGE_TOO_LARGE")) return t("toast.imageTooLarge");
     if (raw.includes("SERVICE_ROLE_BLOCKED")) return t("settings.serviceRoleBlocked");
+    if (raw.includes("DUPLICATE_CATEGORY")) return t("categories.duplicateError");
+    if (raw.includes("INVALID_CATEGORY_NAME")) return t("categories.invalidName");
+    if (raw.includes("CATEGORY_NOT_FOUND")) return t("toast.genericError", { msg: raw });
     if (raw.includes("Failed to fetch") || raw.includes("NetworkError") || raw.includes("fetch")) {
       return t("toast.networkError");
     }
@@ -434,6 +431,7 @@
     if (DataService.mode === "unconfigured") {
       state.products = [];
       state.sales = [];
+      state.categories = [];
       state.syncState = "unconfigured";
       renderSyncStatus();
       renderModeBanner();
@@ -445,6 +443,8 @@
       const data = await DataService.fetchAllData();
       state.products = data.products;
       state.sales = data.sales;
+      state.categories = data.categories || [];
+      state.categoriesMissing = false;
       state.syncState = "preview";
       state.lastSyncAt = new Date();
       renderSyncStatus();
@@ -461,6 +461,8 @@
       const data = await DataService.fetchAllData();
       state.products = data.products;
       state.sales = data.sales;
+      state.categories = data.categories || [];
+      state.categoriesMissing = Boolean(data.categoriesMissing);
       state.lastSyncAt = new Date();
       state.syncState = DataService.channel ? "realtime" : "online";
       renderSyncStatus();
@@ -827,7 +829,196 @@
     return list;
   }
 
+  function getAllCategoryNames() {
+    const names = state.categories.map((c) => String(c.name || "").trim()).filter(Boolean);
+    const seen = new Set(names.map((n) => n.toLowerCase()));
+    state.products.forEach((p) => {
+      const c = String(p.category || "").trim();
+      if (c && !seen.has(c.toLowerCase())) {
+        seen.add(c.toLowerCase());
+        names.push(c);
+      }
+    });
+    return names.sort((a, b) => a.localeCompare(b));
+  }
+
+  function renderCategoryFilterSelect() {
+    const filterSelect = document.getElementById("productCategoryFilter");
+    if (!filterSelect) return;
+    const prev = state.productCategory || "all";
+    const names = getAllCategoryNames();
+
+    filterSelect.innerHTML = `<option value="all">${escapeHtml(t("categories.all"))}</option>`;
+    names.forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      if (name === prev) opt.selected = true;
+      filterSelect.appendChild(opt);
+    });
+
+    if (prev !== "all" && !names.includes(prev)) {
+      state.productCategory = "all";
+      filterSelect.value = "all";
+    }
+  }
+
+  function renderProductCategoryOptions(selectedValue = "") {
+    const sel = document.getElementById("prodCategoryInput");
+    const hint = document.getElementById("prodNoCategoryHint");
+    if (!sel) return;
+
+    const names = state.categories.map((c) => String(c.name || "").trim()).filter(Boolean);
+    if (selectedValue && !names.some((n) => n.toLowerCase() === selectedValue.toLowerCase())) {
+      names.push(selectedValue);
+    }
+
+    sel.innerHTML = "";
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = t("categories.selectPlaceholder");
+    sel.appendChild(placeholder);
+
+    names.forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      if (selectedValue && name.toLowerCase() === selectedValue.toLowerCase()) {
+        opt.selected = true;
+      }
+      sel.appendChild(opt);
+    });
+
+    if (hint) {
+      hint.hidden = names.length > 0;
+    }
+  }
+
+  function openCategoriesModal() {
+    if (DataService.mode === "unconfigured") {
+      openSettingsModal();
+      return;
+    }
+    state.editingCategoryId = null;
+    document.getElementById("categoryFormError").hidden = true;
+    document.getElementById("newCategoryNameInput").value = "";
+    renderCategoriesModalList();
+    document.getElementById("categoriesModal").hidden = false;
+    setTimeout(() => document.getElementById("newCategoryNameInput").focus(), 60);
+  }
+
+  function renderCategoriesModalList() {
+    const list = document.getElementById("categoriesList");
+    if (!list) return;
+
+    if (state.categoriesMissing) {
+      list.innerHTML = `<div class="inline-alert warning">Exécutez le script <code>sql/categories_migration.sql</code> dans Supabase → SQL Editor pour activer les catégories personnalisées.</div>`;
+      return;
+    }
+
+    if (state.categories.length === 0) {
+      list.innerHTML = `<div class="empty-state empty-state-compact"><p>${escapeHtml(t("categories.emptyList"))}</p></div>`;
+      return;
+    }
+
+    list.innerHTML = state.categories
+      .map((cat) => {
+        const count = state.products.filter(
+          (p) => String(p.category || "").trim().toLowerCase() === String(cat.name || "").trim().toLowerCase()
+        ).length;
+
+        if (state.editingCategoryId === cat.id) {
+          return `
+            <div class="category-row" data-cat-id="${escapeHtml(cat.id)}">
+              <input type="text" class="category-rename-input" data-rename-input="${escapeHtml(cat.id)}" value="${escapeHtml(cat.name)}" maxlength="80" />
+              <div class="category-row-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-save-cat="${escapeHtml(cat.id)}">${escapeHtml(t("categories.saveRename"))}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-cancel-cat="${escapeHtml(cat.id)}">${escapeHtml(t("categories.cancelRename"))}</button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="category-row" data-cat-id="${escapeHtml(cat.id)}">
+            <div class="category-row-info">
+              <span class="category-row-icon">${ICONS.tag}</span>
+              <span class="category-row-name">${escapeHtml(cat.name)}</span>
+              <span class="count-pill neutral">${escapeHtml(t("categories.productCount", { n: formatInt(count) }))}</span>
+            </div>
+            <div class="category-row-actions">
+              <button type="button" class="icon-btn" data-edit-cat="${escapeHtml(cat.id)}" title="${escapeHtml(t("products.edit"))}">${ICONS.edit}</button>
+              <button type="button" class="icon-btn text-danger" data-delete-cat="${escapeHtml(cat.id)}" title="${escapeHtml(t("products.delete"))}">${ICONS.trash}</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function handleAddCategorySubmit(e) {
+    e.preventDefault();
+    const errBox = document.getElementById("categoryFormError");
+    errBox.hidden = true;
+
+    const input = document.getElementById("newCategoryNameInput");
+    const name = input.value.trim();
+    if (!name) {
+      errBox.textContent = t("categories.invalidName");
+      errBox.hidden = false;
+      return;
+    }
+
+    const btn = document.getElementById("addCategorySubmitBtn");
+    btn.disabled = true;
+    try {
+      const created = await DataService.createCategory(name);
+      state.categories.push(created);
+      state.categories.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      input.value = "";
+      showToast(t("categories.createdToast", { name: created.name }), "success");
+      renderCategoriesModalList();
+      renderCategoryFilterSelect();
+      renderProductCategoryOptions(document.getElementById("prodCategoryInput").value);
+    } catch (err) {
+      errBox.textContent = mapErrorMessage(err);
+      errBox.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function handleInlineAddCategory() {
+    const input = document.getElementById("inlineCategoryInput");
+    const errBox = document.getElementById("prodFormError");
+    errBox.hidden = true;
+    const name = input.value.trim();
+    if (!name) {
+      errBox.textContent = t("categories.invalidName");
+      errBox.hidden = false;
+      return;
+    }
+    const btn = document.getElementById("inlineCategorySaveBtn");
+    btn.disabled = true;
+    try {
+      const created = await DataService.createCategory(name);
+      state.categories.push(created);
+      state.categories.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      input.value = "";
+      document.getElementById("inlineCategoryAddRow").hidden = true;
+      renderCategoryFilterSelect();
+      renderProductCategoryOptions(created.name);
+      showToast(t("categories.createdToast", { name: created.name }), "success");
+    } catch (err) {
+      errBox.textContent = mapErrorMessage(err);
+      errBox.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function renderProducts() {
+    renderCategoryFilterSelect();
     const threshold = DataService.getStoredThreshold();
     const filtered = getFilteredProducts();
     document.getElementById("productsCountPill").textContent = t("products.countLabel", { n: formatInt(filtered.length) });
@@ -885,7 +1076,7 @@
               ${
                 p.image_url
                   ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" />`
-                  : `<div class="product-media-placeholder">${ICONS[p.category] || ICONS.box}</div>`
+                  : `<div class="product-media-placeholder">${ICONS.box}</div>`
               }
               <span class="stock-badge-floating ${badgeClass}">${escapeHtml(badgeLabel)}</span>
             </div>
@@ -996,7 +1187,7 @@
       document.getElementById("saveProductBtn").textContent = t("products.saveBtn");
       document.getElementById("prodIdInput").value = product.id;
       document.getElementById("prodNameInput").value = product.name;
-      document.getElementById("prodCategoryInput").value = product.category;
+      renderProductCategoryOptions(product.category || "");
       document.getElementById("prodPurchaseInput").value = product.purchase_price;
       document.getElementById("prodSellingInput").value = product.selling_price;
       document.getElementById("prodQtyInput").value = product.quantity;
@@ -1006,12 +1197,14 @@
       document.getElementById("saveProductBtn").textContent = t("products.addSaveBtn");
       document.getElementById("prodIdInput").value = "";
       document.getElementById("prodNameInput").value = "";
-      document.getElementById("prodCategoryInput").value = "smartphones";
+      renderProductCategoryOptions(state.categories.length > 0 ? state.categories[0].name : "");
       document.getElementById("prodPurchaseInput").value = "";
       document.getElementById("prodSellingInput").value = "";
       document.getElementById("prodQtyInput").value = "0";
       state.editingExistingImageUrl = "";
     }
+    document.getElementById("inlineCategoryAddRow").hidden = state.categories.length > 0;
+    document.getElementById("inlineCategoryInput").value = "";
 
     updateProductImagePreview(state.editingExistingImageUrl);
     updateProductProfitPreview();
@@ -1067,13 +1260,18 @@
 
     const id = document.getElementById("prodIdInput").value.trim();
     const name = document.getElementById("prodNameInput").value.trim();
-    const category = document.getElementById("prodCategoryInput").value;
+    const category = document.getElementById("prodCategoryInput").value.trim();
     const purchaseVal = parseFloat(document.getElementById("prodPurchaseInput").value);
     const sellingVal = parseFloat(document.getElementById("prodSellingInput").value);
     const qtyVal = parseInt(document.getElementById("prodQtyInput").value, 10);
 
     if (!name) {
       errBox.textContent = t("toast.invalidName");
+      errBox.hidden = false;
+      return;
+    }
+    if (!category) {
+      errBox.textContent = t("categories.requiredError");
       errBox.hidden = false;
       return;
     }
@@ -1253,7 +1451,7 @@
     const thumb = document.getElementById("saleProductThumb");
     thumb.innerHTML = product.image_url
       ? `<img src="${escapeHtml(product.image_url)}" alt="" />`
-      : ICONS[product.category] || ICONS.box;
+      : ICONS.box;
     document.getElementById("saleProductName").textContent = product.name;
     document.getElementById("saleProductCategory").textContent = getCategoryLabel(product.category);
     const availEl = document.getElementById("saleAvailableQty");
@@ -1622,8 +1820,101 @@
     document.getElementById("dashQuickSaleBtn").addEventListener("click", () => switchView("sell"));
     document.getElementById("dashAddProductBtn").addEventListener("click", () => openProductModal(null));
     document.getElementById("openAddProductBtn").addEventListener("click", () => openProductModal(null));
+    document.getElementById("openCategoriesBtn").addEventListener("click", openCategoriesModal);
     document.getElementById("viewAllSalesBtn").addEventListener("click", () => switchView("history"));
     document.getElementById("refreshBtn").addEventListener("click", () => loadAllData(true));
+
+    // Categories modal & inline quick-add
+    document.getElementById("categoryAddForm").addEventListener("submit", handleAddCategorySubmit);
+    document.getElementById("quickAddCategoryToggleBtn").addEventListener("click", () => {
+      const row = document.getElementById("inlineCategoryAddRow");
+      row.hidden = !row.hidden;
+      if (!row.hidden) document.getElementById("inlineCategoryInput").focus();
+    });
+    document.getElementById("inlineCategorySaveBtn").addEventListener("click", handleInlineAddCategory);
+    document.getElementById("inlineCategoryInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleInlineAddCategory();
+      }
+    });
+    document.getElementById("categoriesList").addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-edit-cat]");
+      if (editBtn) {
+        state.editingCategoryId = editBtn.getAttribute("data-edit-cat");
+        renderCategoriesModalList();
+        const input = document.querySelector(`[data-rename-input="${state.editingCategoryId}"]`);
+        if (input) input.focus();
+        return;
+      }
+      const cancelBtn = e.target.closest("[data-cancel-cat]");
+      if (cancelBtn) {
+        state.editingCategoryId = null;
+        renderCategoriesModalList();
+        return;
+      }
+      const saveBtn = e.target.closest("[data-save-cat]");
+      if (saveBtn) {
+        const id = saveBtn.getAttribute("data-save-cat");
+        const input = document.querySelector(`[data-rename-input="${id}"]`);
+        const cat = state.categories.find((c) => c.id === id);
+        if (!cat || !input) return;
+        const newName = input.value.trim();
+        const errBox = document.getElementById("categoryFormError");
+        errBox.hidden = true;
+        if (!newName) {
+          errBox.textContent = t("categories.invalidName");
+          errBox.hidden = false;
+          return;
+        }
+        saveBtn.disabled = true;
+        try {
+          const oldName = cat.name;
+          const updated = await DataService.renameCategory(id, oldName, newName);
+          const idx = state.categories.findIndex((c) => c.id === id);
+          if (idx !== -1) state.categories[idx] = updated;
+          state.categories.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+          state.products = state.products.map((p) =>
+            String(p.category || "").trim().toLowerCase() === String(oldName).trim().toLowerCase()
+              ? { ...p, category: updated.name }
+              : p
+          );
+          state.editingCategoryId = null;
+          showToast(t("categories.renamedToast", { name: updated.name }), "success");
+          renderCategoriesModalList();
+          renderAll();
+        } catch (err) {
+          errBox.textContent = mapErrorMessage(err);
+          errBox.hidden = false;
+        } finally {
+          saveBtn.disabled = false;
+        }
+        return;
+      }
+      const delBtn = e.target.closest("[data-delete-cat]");
+      if (delBtn) {
+        const id = delBtn.getAttribute("data-delete-cat");
+        const cat = state.categories.find((c) => c.id === id);
+        if (!cat) return;
+        const count = state.products.filter(
+          (p) => String(p.category || "").trim().toLowerCase() === String(cat.name || "").trim().toLowerCase()
+        ).length;
+        const msg =
+          count > 0
+            ? t("categories.deleteConfirmUsed", { name: cat.name, n: count })
+            : t("categories.deleteConfirm", { name: cat.name });
+        if (!window.confirm(msg)) return;
+        try {
+          await DataService.deleteCategory(id);
+          state.categories = state.categories.filter((c) => c.id !== id);
+          showToast(t("categories.deletedToast"), "success");
+          renderCategoriesModalList();
+          renderAll();
+        } catch (err) {
+          showToast(mapErrorMessage(err), "error");
+        }
+      }
+    });
 
     // Settings openers
     document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
@@ -1879,6 +2170,7 @@
       if (cached) {
         state.products = cached.products;
         state.sales = cached.sales;
+        state.categories = cached.categories || [];
         renderAll();
       }
       startRealtime();

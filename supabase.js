@@ -14,6 +14,7 @@
     THRESHOLD: "yasserstocks_low_stock_threshold_v1",
     LOCAL_PRODUCTS: "yasserstocks_local_products_v2",
     LOCAL_SALES: "yasserstocks_local_sales_v2",
+    LOCAL_CATEGORIES: "yasserstocks_local_categories_v1",
     LEGACY_LOCAL_PRODUCTS: "yasserstocks_local_products_v1",
     LEGACY_LOCAL_SALES: "yasserstocks_local_sales_v1"
   };
@@ -191,7 +192,7 @@
   }
 
   function createEmptyLocalData() {
-    return { products: [], sales: [] };
+    return { products: [], sales: [], categories: [] };
   }
 
   /**
@@ -296,6 +297,9 @@
         localStorage.setItem(STORAGE_KEYS.LOCAL_PRODUCTS, JSON.stringify(empty.products));
         localStorage.setItem(STORAGE_KEYS.LOCAL_SALES, JSON.stringify(empty.sales));
       }
+      if (!localStorage.getItem(STORAGE_KEYS.LOCAL_CATEGORIES)) {
+        localStorage.setItem(STORAGE_KEYS.LOCAL_CATEGORIES, JSON.stringify([]));
+      }
     },
 
     resetPreviewData() {
@@ -304,6 +308,7 @@
       const empty = createEmptyLocalData();
       localStorage.setItem(STORAGE_KEYS.LOCAL_PRODUCTS, JSON.stringify(empty.products));
       localStorage.setItem(STORAGE_KEYS.LOCAL_SALES, JSON.stringify(empty.sales));
+      localStorage.setItem(STORAGE_KEYS.LOCAL_CATEGORIES, JSON.stringify(empty.categories));
     },
 
     enablePreviewMode() {
@@ -388,6 +393,9 @@
 
       this.channel = this.client
         .channel("yasserstocks-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "categories" }, () => {
+          onChange("categories");
+        })
         .on("postgres_changes", { event: "*", schema: "public", table: "products" }, () => {
           onChange("products");
         })
@@ -417,12 +425,27 @@
     // -------------------------------------------------------------------------
     async fetchAllData() {
       if (this.mode === "supabase" && this.client) {
-        const [prodRes, salesRes] = await Promise.all([
+        const [prodRes, salesRes, catRes] = await Promise.all([
           this.client.from("products").select("*").order("created_at", { ascending: false }),
-          this.client.from("sales").select("*").order("created_at", { ascending: false })
+          this.client.from("sales").select("*").order("created_at", { ascending: false }),
+          this.client.from("categories").select("*").order("name", { ascending: true })
         ]);
         if (prodRes.error) throw prodRes.error;
         if (salesRes.error) throw salesRes.error;
+
+        let categories = [];
+        let categoriesMissing = false;
+        if (catRes.error) {
+          // Graceful warning if categories migration SQL hasn't been executed yet
+          const msg = String(catRes.error.message || "");
+          if (catRes.error.code === "42P01" || catRes.error.code === "PGRST205" || msg.includes("categories")) {
+            categoriesMissing = true;
+          } else {
+            throw catRes.error;
+          }
+        } else {
+          categories = catRes.data || [];
+        }
 
         const products = prodRes.data || [];
         const sales = salesRes.data || [];
@@ -430,28 +453,171 @@
         // Cache locally in IndexedDB for faster startup & offline viewing
         cacheSet("products", products);
         cacheSet("sales", sales);
-        return { products, sales, fromCache: false };
+        if (!categoriesMissing) cacheSet("categories", categories);
+        return { products, sales, categories, categoriesMissing, fromCache: false };
       }
 
       if (this.mode === "preview") {
         this.ensurePreviewSeed();
         const products = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_PRODUCTS) || "[]");
         const sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_SALES) || "[]");
+        const categories = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_CATEGORIES) || "[]");
         products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         sales.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        return { products, sales, fromCache: false };
+        categories.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+        return { products, sales, categories, categoriesMissing: false, fromCache: false };
       }
 
-      return { products: [], sales: [], fromCache: false };
+      return { products: [], sales: [], categories: [], categoriesMissing: false, fromCache: false };
     },
 
     async loadCachedData() {
       if (this.mode !== "supabase") return null;
-      const [products, sales] = await Promise.all([cacheGet("products"), cacheGet("sales")]);
+      const [products, sales, categories] = await Promise.all([
+        cacheGet("products"),
+        cacheGet("sales"),
+        cacheGet("categories")
+      ]);
       if (Array.isArray(products) && Array.isArray(sales)) {
-        return { products, sales, fromCache: true };
+        return { products, sales, categories: Array.isArray(categories) ? categories : [], fromCache: true };
       }
       return null;
+    },
+
+    // -------------------------------------------------------------------------
+    // CUSTOM CATEGORIES CRUD
+    // -------------------------------------------------------------------------
+    async createCategory(name) {
+      const cleanName = String(name || "").trim();
+      if (!cleanName || cleanName.length > 80) {
+        const err = new Error("INVALID_CATEGORY_NAME");
+        err.code = "INVALID_CATEGORY_NAME";
+        throw err;
+      }
+
+      if (this.mode === "supabase" && this.client) {
+        const { data, error } = await this.client
+          .from("categories")
+          .insert({ name: cleanName })
+          .select("*")
+          .single();
+        if (error) {
+          if (error.code === "23505") {
+            const dup = new Error("DUPLICATE_CATEGORY");
+            dup.code = "DUPLICATE_CATEGORY";
+            throw dup;
+          }
+          throw error;
+        }
+        return data;
+      }
+
+      if (this.mode === "preview") {
+        const categories = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_CATEGORIES) || "[]");
+        if (categories.some((c) => String(c.name).trim().toLowerCase() === cleanName.toLowerCase())) {
+          const dup = new Error("DUPLICATE_CATEGORY");
+          dup.code = "DUPLICATE_CATEGORY";
+          throw dup;
+        }
+        const item = { id: uuid(), name: cleanName, created_at: new Date().toISOString() };
+        categories.push(item);
+        localStorage.setItem(STORAGE_KEYS.LOCAL_CATEGORIES, JSON.stringify(categories));
+        return item;
+      }
+
+      throw new Error("NOT_CONFIGURED");
+    },
+
+    async renameCategory(id, oldName, newName) {
+      const cleanName = String(newName || "").trim();
+      if (!cleanName || cleanName.length > 80) {
+        const err = new Error("INVALID_CATEGORY_NAME");
+        err.code = "INVALID_CATEGORY_NAME";
+        throw err;
+      }
+
+      if (this.mode === "supabase" && this.client) {
+        // Use atomic RPC if available, fallback to sequential updates
+        const rpcRes = await this.client.rpc("rename_category", {
+          p_category_id: id,
+          p_new_name: cleanName
+        });
+        if (!rpcRes.error) return rpcRes.data;
+
+        if (rpcRes.error.code === "23505") {
+          const dup = new Error("DUPLICATE_CATEGORY");
+          dup.code = "DUPLICATE_CATEGORY";
+          throw dup;
+        }
+
+        const { data, error } = await this.client
+          .from("categories")
+          .update({ name: cleanName })
+          .eq("id", id)
+          .select("*")
+          .single();
+        if (error) {
+          if (error.code === "23505") {
+            const dup = new Error("DUPLICATE_CATEGORY");
+            dup.code = "DUPLICATE_CATEGORY";
+            throw dup;
+          }
+          throw error;
+        }
+        if (oldName && oldName.trim().toLowerCase() !== cleanName.toLowerCase()) {
+          await this.client
+            .from("products")
+            .update({ category: cleanName })
+            .eq("category", oldName);
+        }
+        return data;
+      }
+
+      if (this.mode === "preview") {
+        const categories = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_CATEGORIES) || "[]");
+        const idx = categories.findIndex((c) => c.id === id);
+        if (idx === -1) throw new Error("CATEGORY_NOT_FOUND");
+        if (
+          categories.some(
+            (c) => c.id !== id && String(c.name).trim().toLowerCase() === cleanName.toLowerCase()
+          )
+        ) {
+          const dup = new Error("DUPLICATE_CATEGORY");
+          dup.code = "DUPLICATE_CATEGORY";
+          throw dup;
+        }
+        const prev = categories[idx].name;
+        categories[idx] = { ...categories[idx], name: cleanName };
+        localStorage.setItem(STORAGE_KEYS.LOCAL_CATEGORIES, JSON.stringify(categories));
+
+        const products = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_PRODUCTS) || "[]");
+        const updatedProducts = products.map((p) =>
+          String(p.category || "").trim().toLowerCase() === String(prev).trim().toLowerCase()
+            ? { ...p, category: cleanName, updated_at: new Date().toISOString() }
+            : p
+        );
+        localStorage.setItem(STORAGE_KEYS.LOCAL_PRODUCTS, JSON.stringify(updatedProducts));
+        return categories[idx];
+      }
+
+      throw new Error("NOT_CONFIGURED");
+    },
+
+    async deleteCategory(id) {
+      if (this.mode === "supabase" && this.client) {
+        const { error } = await this.client.from("categories").delete().eq("id", id);
+        if (error) throw error;
+        return true;
+      }
+
+      if (this.mode === "preview") {
+        const categories = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOCAL_CATEGORIES) || "[]");
+        const next = categories.filter((c) => c.id !== id);
+        localStorage.setItem(STORAGE_KEYS.LOCAL_CATEGORIES, JSON.stringify(next));
+        return true;
+      }
+
+      throw new Error("NOT_CONFIGURED");
     },
 
     // -------------------------------------------------------------------------

@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#FFFFFF" />
-  <meta name="description" content="YasserStocks — Gestion de stock, ventes et bénéfices pour boutique d'électronique." />
-  <title>YasserStocks — Gestion de stock électronique</title>
+  <meta name="description" content="YasserStocks — Gestion de stock, ventes et bénéfices pour boutique d'accessoires de voiture." />
+  <title>YasserStocks — Gestion de stock accessoires auto</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -256,6 +256,10 @@
               <p class="page-subtitle" data-i18n="products.subtitle">Gérez votre catalogue, vos prix et vos quantités</p>
             </div>
             <div class="page-actions">
+              <button type="button" class="btn btn-secondary" id="openCategoriesBtn">
+                <span class="btn-icon" data-icon="tag"></span>
+                <span data-i18n="categories.manageBtn">Catégories</span>
+              </button>
               <button type="button" class="btn btn-primary" id="openAddProductBtn">
                 <span class="btn-icon" data-icon="plus"></span>
                 <span data-i18n="products.addBtn">Ajouter un produit</span>
@@ -277,11 +281,6 @@
             <div class="toolbar-controls">
               <select id="productCategoryFilter" aria-label="Catégorie">
                 <option value="all" data-i18n="categories.all">Toutes les catégories</option>
-                <option value="smartphones" data-i18n="categories.smartphones">Smartphones</option>
-                <option value="tablets" data-i18n="categories.tablets">Tablettes</option>
-                <option value="computers" data-i18n="categories.computers">Ordinateurs & PC portables</option>
-                <option value="accessories" data-i18n="categories.accessories">Accessoires</option>
-                <option value="other" data-i18n="categories.other">Autres appareils</option>
               </select>
 
               <select id="productSortSelect" aria-label="Trier par">
@@ -600,20 +599,28 @@
               required
               maxlength="180"
               data-i18n-placeholder="products.fieldNamePlaceholder"
-              placeholder="Ex : iPhone 15 128 Go Noir"
+              placeholder="Ex : Housse de siège cuir noir"
             />
           </div>
 
           <div class="form-row">
             <div class="form-group">
-              <label for="prodCategoryInput" data-i18n="products.fieldCategory">Catégorie</label>
-              <select id="prodCategoryInput" required>
-                <option value="smartphones" data-i18n="categories.smartphones">Smartphones</option>
-                <option value="tablets" data-i18n="categories.tablets">Tablettes</option>
-                <option value="computers" data-i18n="categories.computers">Ordinateurs & PC portables</option>
-                <option value="accessories" data-i18n="categories.accessories">Accessoires</option>
-                <option value="other" data-i18n="categories.other">Autres appareils</option>
-              </select>
+              <div class="label-row">
+                <label for="prodCategoryInput" data-i18n="products.fieldCategory">Catégorie</label>
+                <button type="button" class="link-btn link-btn-xs" id="quickAddCategoryToggleBtn" data-i18n="categories.quickAddBtn">+ Nouvelle</button>
+              </div>
+              <select id="prodCategoryInput" required></select>
+              <div class="inline-cat-row" id="inlineCategoryAddRow" hidden>
+                <input
+                  type="text"
+                  id="inlineCategoryInput"
+                  maxlength="80"
+                  data-i18n-placeholder="categories.addPlaceholder"
+                  placeholder="Ex : Tapis auto, Housses, LED…"
+                />
+                <button type="button" class="btn btn-primary btn-sm" id="inlineCategorySaveBtn" data-i18n="categories.addBtn">Ajouter</button>
+              </div>
+              <p class="form-hint" id="prodNoCategoryHint" hidden data-i18n="categories.emptyHintProduct"></p>
             </div>
             <div class="form-group">
               <label for="prodQtyInput" data-i18n="products.fieldQuantity">Quantité en stock</label>
@@ -647,6 +654,47 @@
           <button type="submit" class="btn btn-primary" id="saveProductBtn" data-i18n="products.addSaveBtn">Ajouter le produit</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Manage Custom Categories -->
+  <div class="modal-backdrop" id="categoriesModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="categoriesModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="categoriesModalTitle" data-i18n="categories.modalTitle">Gérer mes catégories</h2>
+          <p class="modal-subtitle" data-i18n="categories.modalSubtitle">Créez et gérez les catégories de votre boutique</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="categoriesModal" aria-label="Close">
+          <span data-icon="close"></span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="categoryAddForm" class="category-add-form" novalidate>
+          <div class="form-group" style="margin-bottom: 0; flex: 1;">
+            <label for="newCategoryNameInput" data-i18n="categories.addLabel">Nouvelle catégorie</label>
+            <input
+              type="text"
+              id="newCategoryNameInput"
+              maxlength="80"
+              data-i18n-placeholder="categories.addPlaceholder"
+              placeholder="Ex : Tapis auto, Housses, LED, Entretien…"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-primary" id="addCategorySubmitBtn">
+            <span class="btn-icon" data-icon="plus"></span>
+            <span data-i18n="categories.addBtn">Ajouter</span>
+          </button>
+        </form>
+
+        <div class="inline-alert error" id="categoryFormError" hidden style="margin-top: 12px;"></div>
+
+        <div class="categories-list" id="categoriesList"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="categoriesModal" data-i18n="settings.closeBtn">Fermer</button>
+      </div>
     </div>
   </div>
 

@@ -175,3 +175,52 @@ grant execute on function public.register_sale(uuid, integer, text) to anon, aut
 
 revoke all on function public.adjust_product_stock(uuid, integer) from public;
 grant execute on function public.adjust_product_stock(uuid, integer) to anon, authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 3. RENAME_CATEGORY
+-- Atomically renames a custom category and updates matching products together.
+-- -----------------------------------------------------------------------------
+create or replace function public.rename_category(
+  p_category_id uuid,
+  p_new_name text
+)
+returns public.categories
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_old public.categories%rowtype;
+  v_updated public.categories%rowtype;
+  v_clean text;
+begin
+  v_clean := trim(coalesce(p_new_name, ''));
+  if char_length(v_clean) < 1 or char_length(v_clean) > 80 then
+    raise exception 'INVALID_CATEGORY_NAME' using errcode = 'P0001';
+  end if;
+
+  select * into v_old
+  from public.categories
+  where id = p_category_id
+  for update;
+
+  if not found then
+    raise exception 'CATEGORY_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  update public.categories
+  set name = v_clean
+  where id = p_category_id
+  returning * into v_updated;
+
+  update public.products
+  set category = v_clean,
+      updated_at = now()
+  where lower(trim(category)) = lower(trim(v_old.name));
+
+  return v_updated;
+end;
+$$;
+
+revoke all on function public.rename_category(uuid, text) from public;
+grant execute on function public.rename_category(uuid, text) to anon, authenticated;

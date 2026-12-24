@@ -1,18 +1,33 @@
 -- =============================================================================
 -- YasserStocks - Database Schema (Supabase / PostgreSQL)
--- Run this file FIRST in Supabase SQL Editor.
+-- Run this file FIRST in Supabase SQL Editor for a fresh project.
 -- =============================================================================
 
--- Enable UUID generation (available by default in Supabase)
 create extension if not exists pgcrypto;
 
 -- -----------------------------------------------------------------------------
--- 1. PRODUCTS TABLE
+-- 1. CATEGORIES TABLE (Owner-managed custom categories, e.g. car accessories)
+-- -----------------------------------------------------------------------------
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(trim(name)) between 1 and 80),
+  created_at timestamptz not null default now()
+);
+
+-- Prevent duplicate category names regardless of letter case
+create unique index if not exists idx_categories_name_unique_lower
+  on public.categories (lower(trim(name)));
+
+create index if not exists idx_categories_created_at
+  on public.categories (created_at asc);
+
+-- -----------------------------------------------------------------------------
+-- 2. PRODUCTS TABLE
 -- -----------------------------------------------------------------------------
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(trim(name)) between 1 and 180),
-  category text not null check (category in ('smartphones', 'tablets', 'computers', 'accessories', 'other')),
+  category text not null check (char_length(trim(category)) between 1 and 80),
   image_url text,
   purchase_price numeric(12, 2) not null check (purchase_price >= 0),
   selling_price numeric(12, 2) not null check (selling_price >= 0),
@@ -38,14 +53,13 @@ create trigger trg_products_updated_at
   for each row
   execute function public.set_updated_at();
 
--- Indexes for fast search, filter, sort
 create index if not exists idx_products_category on public.products (category);
 create index if not exists idx_products_name_lower on public.products (lower(name));
 create index if not exists idx_products_quantity on public.products (quantity);
 create index if not exists idx_products_created_at on public.products (created_at desc);
 
 -- -----------------------------------------------------------------------------
--- 2. SALES TABLE (Historical Snapshot - Immutable Financial Ledger)
+-- 3. SALES TABLE (Historical Snapshot - Immutable Financial Ledger)
 -- -----------------------------------------------------------------------------
 create table if not exists public.sales (
   id uuid primary key default gen_random_uuid(),
@@ -69,22 +83,39 @@ create index if not exists idx_sales_created_at on public.sales (created_at desc
 create index if not exists idx_sales_product_id on public.sales (product_id);
 
 -- -----------------------------------------------------------------------------
--- 3. ROW LEVEL SECURITY (RLS)
---
--- IMPORTANT SECURITY NOTICE:
--- The owner explicitly requested NO login page and NO PIN.
--- Therefore, the policies below allow public (anon) access for the operations
--- required by the app. Anyone with the website URL or Supabase anon key can:
---   - Read, create, edit, and delete products.
---   - Read sales history.
---   - Register sales ONLY through the atomic RPC function `register_sale`
---     (direct INSERT/UPDATE/DELETE on `sales` is intentionally blocked so
---     financial snapshots cannot be tampered with or forged directly).
+-- 4. ROW LEVEL SECURITY (RLS) - Public no-login mode requested by owner
 -- -----------------------------------------------------------------------------
+alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.sales enable row level security;
 
--- Products: public read & write (no login mode)
+-- Categories: public read & write
+drop policy if exists "categories_public_select" on public.categories;
+create policy "categories_public_select"
+  on public.categories for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "categories_public_insert" on public.categories;
+create policy "categories_public_insert"
+  on public.categories for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "categories_public_update" on public.categories;
+create policy "categories_public_update"
+  on public.categories for update
+  to anon, authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "categories_public_delete" on public.categories;
+create policy "categories_public_delete"
+  on public.categories for delete
+  to anon, authenticated
+  using (true);
+
+-- Products: public read & write
 drop policy if exists "products_public_select" on public.products;
 create policy "products_public_select"
   on public.products for select
@@ -117,16 +148,25 @@ create policy "sales_public_select"
   to anon, authenticated
   using (true);
 
--- Explicit table grants
+grant select, insert, update, delete on table public.categories to anon, authenticated;
 grant select, insert, update, delete on table public.products to anon, authenticated;
 grant select on table public.sales to anon, authenticated;
 
 -- -----------------------------------------------------------------------------
--- 4. SUPABASE REALTIME PUBLICATION
+-- 5. SUPABASE REALTIME PUBLICATION
 -- -----------------------------------------------------------------------------
 do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'categories'
+    ) then
+      alter publication supabase_realtime add table public.categories;
+    end if;
+
     if not exists (
       select 1 from pg_publication_tables
       where pubname = 'supabase_realtime'
