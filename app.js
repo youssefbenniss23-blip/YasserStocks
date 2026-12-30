@@ -1198,7 +1198,6 @@
                   ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" />`
                   : `<div class="product-media-placeholder">${ICONS.box}</div>`
               }
-              <span class="stock-badge-floating ${badgeClass}">${escapeHtml(badgeLabel)}</span>
             </div>
 
             <button type="button" class="view-eye-floating" data-view-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.view"))}" aria-label="${escapeHtml(t("products.view"))}">

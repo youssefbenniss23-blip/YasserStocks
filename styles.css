@@ -1666,7 +1666,51 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
 }
 
 .stock-badge-inline {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  margin-top: 3px;
+  padding: 2.5px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-badge-inline::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.stock-badge-inline.ok {
+  background: var(--profit-soft);
+  color: var(--profit);
+}
+
+.stock-badge-inline.ok::before {
+  background: var(--profit);
+}
+
+.stock-badge-inline.low {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.stock-badge-inline.low::before {
+  background: var(--warning);
+}
+
+.stock-badge-inline.out {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.stock-badge-inline.out::before {
+  background: var(--danger);
 }
 
 .product-actions .btn-edit-product .btn-icon {
@@ -3913,6 +3957,12 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
     box-shadow: var(--shadow-xs);
   }
 
+  /* Keep full product photo cleanly visible on small screens without ugly cropping */
+  .product-media img {
+    object-fit: contain;
+    background: var(--surface-subtle);
+  }
+
   .product-media-placeholder {
     width: 30px;
     height: 30px;
@@ -3986,53 +4036,9 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
     overflow: hidden;
   }
 
-  /* Clean inline stock status pill with colored dot */
   .stock-badge-inline {
-    display: inline-flex;
-    align-items: center;
-    align-self: flex-start;
-    gap: 5px;
     margin-top: 2px;
-    padding: 2.5px 9px;
-    border-radius: var(--radius-pill);
     font-size: 0.69rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .stock-badge-inline::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .stock-badge-inline.ok {
-    background: var(--profit-soft);
-    color: var(--profit);
-  }
-
-  .stock-badge-inline.ok::before {
-    background: var(--profit);
-  }
-
-  .stock-badge-inline.low {
-    background: var(--warning-soft);
-    color: var(--warning);
-  }
-
-  .stock-badge-inline.low::before {
-    background: var(--warning);
-  }
-
-  .stock-badge-inline.out {
-    background: var(--danger-soft);
-    color: var(--danger);
-  }
-
-  .stock-badge-inline.out::before {
-    background: var(--danger);
   }
 
   /* Clean 3-column price strip — safe scaling for narrow phones */
