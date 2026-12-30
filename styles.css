@@ -1817,31 +1817,6 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
   background: var(--danger);
 }
 
-.margin-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--profit-soft);
-  color: var(--profit);
-  font-size: 0.68rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.margin-badge.is-loss {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.product-meta-badges {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
 /* Floating Eye (Quick View) button on product cards */
 .view-eye-floating {
   position: absolute;
@@ -4018,11 +3993,6 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
     font-size: 0.68rem;
     font-weight: 600;
     padding: 2px 8px;
-  }
-
-  .margin-badge {
-    font-size: 0.66rem;
-    padding: 2px 7px;
   }
 
   .product-name {

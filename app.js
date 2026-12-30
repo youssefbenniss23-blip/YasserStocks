@@ -1181,9 +1181,7 @@
     grid.innerHTML = filtered
       .map((p) => {
         const qty = Number(p.quantity || 0);
-        const selling = Number(p.selling_price || 0);
-        const unitProfit = roundMoney(selling - Number(p.purchase_price));
-        const marginPct = selling > 0 ? Math.round((unitProfit / selling) * 100) : 0;
+        const unitProfit = roundMoney(Number(p.selling_price || 0) - Number(p.purchase_price));
         const isOut = qty === 0;
         const isLow = qty > 0 && qty <= threshold;
         const badgeClass = isOut ? "out" : isLow ? "low" : "ok";
@@ -1207,10 +1205,7 @@
             <div class="product-body">
               <div class="product-title-row">
                 <div class="product-meta-top">
-                  <div class="product-meta-badges">
-                    <span class="cat-badge">${escapeHtml(getCategoryLabel(p.category))}</span>
-                    ${selling > 0 ? `<span class="margin-badge ${unitProfit < 0 ? "is-loss" : ""}">${marginPct >= 0 ? "+" : ""}${marginPct}%</span>` : ""}
-                  </div>
+                  <span class="cat-badge">${escapeHtml(getCategoryLabel(p.category))}</span>
                   <span class="product-id">${escapeHtml(t("products.idLabel"))}: ${escapeHtml(shortId(p.id))}</span>
                 </div>
                 <h3 class="product-name clickable" data-view-product="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3>
