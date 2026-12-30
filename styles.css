@@ -1250,26 +1250,6 @@ html[dir="rtl"] .sidebar-section-label {
   flex-wrap: wrap;
 }
 
-.chart-margin-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--profit-soft);
-  color: var(--profit);
-  border: 1px solid rgba(16, 185, 129, 0.24);
-  font-size: 0.74rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.chart-margin-pill.is-loss {
-  background: var(--danger-soft);
-  color: var(--danger);
-  border-color: rgba(220, 38, 38, 0.24);
-}
-
 .chart-legend {
   display: inline-flex;
   align-items: center;
@@ -2514,31 +2494,6 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
   font-size: 1.2rem;
   font-weight: 800;
   color: var(--profit);
-}
-
-.summary-profit-stack {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.summary-margin-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: rgba(16, 185, 129, 0.16);
-  color: var(--profit);
-  font-size: 0.72rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.summary-margin-badge.is-loss {
-  background: var(--danger-soft);
-  color: var(--danger);
 }
 
 .table-ratio-bar {

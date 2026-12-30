@@ -624,18 +624,6 @@
       marginBar.classList.toggle("is-loss", totalProfit < 0);
     }
 
-    // Chart header margin pill
-    const chartMarginPill = document.getElementById("chartMarginPill");
-    if (chartMarginPill) {
-      if (totalRevenue > 0) {
-        chartMarginPill.hidden = false;
-        chartMarginPill.className = `chart-margin-pill ${totalProfit < 0 ? "is-loss" : ""}`;
-        chartMarginPill.textContent = `${t("products.margin")}: ${marginPct >= 0 ? "+" : ""}${marginPct}%`;
-      } else {
-        chartMarginPill.hidden = true;
-      }
-    }
-
     document.getElementById("kpiStockValue").textContent = formatMoney(totalInventoryValue);
     document.getElementById("kpiStockCostMeta").textContent = t("products.countLabel", { n: formatInt(state.products.length) });
 
@@ -1723,13 +1711,6 @@
     const sumProfit = document.getElementById("sumProfit");
     sumProfit.textContent = `${profit >= 0 ? "+" : ""}${formatMoney(profit)}`;
     sumProfit.className = profit < 0 ? "text-danger" : "";
-
-    const sumMarginBadge = document.getElementById("sumMarginBadge");
-    if (sumMarginBadge) {
-      const mPct = revenue > 0 ? Math.round((profit / revenue) * 1000) / 10 : 0;
-      sumMarginBadge.textContent = `${mPct >= 0 ? "+" : ""}${mPct}%`;
-      sumMarginBadge.classList.toggle("is-loss", profit < 0);
-    }
 
     // Quick-pick active card highlight
     document.querySelectorAll(".quick-pick-card[data-pick-sale]").forEach((card) => {
