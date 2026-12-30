@@ -1191,18 +1191,19 @@
         const isBusy = state.pendingStockOps.has(p.id);
 
         return `
-          <article class="product-card" data-product-id="${escapeHtml(p.id)}">
+          <article class="product-card ${isOut ? "is-out" : isLow ? "is-low" : ""}" data-product-id="${escapeHtml(p.id)}">
             <div class="product-media clickable" data-view-product="${escapeHtml(p.id)}">
               ${
                 p.image_url
                   ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" />`
                   : `<div class="product-media-placeholder">${ICONS.box}</div>`
               }
-              <button type="button" class="view-eye-floating" data-view-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.view"))}" aria-label="${escapeHtml(t("products.view"))}">
-                ${ICONS.eye}
-              </button>
               <span class="stock-badge-floating ${badgeClass}">${escapeHtml(badgeLabel)}</span>
             </div>
+
+            <button type="button" class="view-eye-floating" data-view-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.view"))}" aria-label="${escapeHtml(t("products.view"))}">
+              ${ICONS.eye}
+            </button>
 
             <div class="product-body">
               <div class="product-title-row">
@@ -1214,6 +1215,7 @@
                   <span class="product-id">${escapeHtml(t("products.idLabel"))}: ${escapeHtml(shortId(p.id))}</span>
                 </div>
                 <h3 class="product-name clickable" data-view-product="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3>
+                <span class="stock-badge-inline ${badgeClass}">${escapeHtml(badgeLabel)}</span>
               </div>
 
               <div class="price-grid">
@@ -1247,10 +1249,12 @@
 
               <div class="product-actions">
                 <button type="button" class="btn btn-primary btn-sm" data-quick-sell="${escapeHtml(p.id)}" ${isOut ? "disabled" : ""}>
-                  ${escapeHtml(t("products.sell"))}
+                  <span class="btn-icon">${ICONS.sale}</span>
+                  <span>${escapeHtml(t("products.sell"))}</span>
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm" data-edit-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.edit"))}">
-                  ${escapeHtml(t("products.edit"))}
+                <button type="button" class="btn btn-secondary btn-sm btn-edit-product" data-edit-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.edit"))}" aria-label="${escapeHtml(t("products.edit"))}">
+                  <span class="btn-icon">${ICONS.edit}</span>
+                  <span class="btn-label-desktop">${escapeHtml(t("products.edit"))}</span>
                 </button>
                 <button type="button" class="btn btn-ghost-danger btn-icon-danger" data-delete-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.delete"))}" aria-label="${escapeHtml(t("products.delete"))}">
                   <span class="btn-icon">${ICONS.trash}</span>

@@ -1654,6 +1654,7 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
 }
 
 .product-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -1662,6 +1663,20 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
   display: flex;
   flex-direction: column;
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.stock-badge-inline {
+  display: none;
+}
+
+.product-actions .btn-edit-product .btn-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.product-actions .btn-sm .btn-icon {
+  width: 15px;
+  height: 15px;
 }
 
 .product-card:hover {
@@ -1788,6 +1803,7 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
   position: absolute;
   top: 10px;
   inset-inline-start: 10px;
+  z-index: 3;
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -3849,24 +3865,33 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
     min-height: 36px;
   }
 
-  /* Compact horizontal product cards on phones (see 3–4 products per screen!) */
+  /* Sleek, uncluttered mobile product cards (clean unobstructed photo + unified control bar) */
   .products-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 12px;
   }
 
   .product-card {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-columns: 86px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
     grid-template-areas:
       "media title"
       "prices prices"
-      "stock stock"
-      "actions actions";
-    gap: 9px 12px;
-    padding: 11px;
-    border-radius: 15px;
-    align-items: center;
+      "controls controls";
+    gap: 11px 13px;
+    padding: 13px;
+    border-radius: 18px;
+    align-items: start;
+    box-shadow: var(--shadow-sm), var(--card-inset);
+  }
+
+  .product-card.is-low {
+    border-inline-start: 3.5px solid var(--warning);
+  }
+
+  .product-card.is-out {
+    border-inline-start: 3.5px solid var(--danger);
   }
 
   .product-card:hover {
@@ -3877,108 +3902,204 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
     display: contents;
   }
 
+  /* Completely clean, unobstructed product thumbnail */
   .product-media {
     grid-area: media;
-    width: 76px;
-    height: 76px;
+    width: 86px;
+    height: 86px;
     aspect-ratio: 1 / 1;
-    border-radius: 11px;
+    border-radius: 14px;
     border: 1px solid var(--border);
+    box-shadow: var(--shadow-xs);
   }
 
   .product-media-placeholder {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
 
-  .view-eye-floating {
-    top: auto;
-    bottom: 4px;
-    inset-inline-start: 4px;
-    width: 28px;
-    height: 28px;
-    padding: 6px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
-  }
-
+  /* Hide floating badge on tiny photo — shown cleanly inline below the title instead */
   .stock-badge-floating {
-    top: 4px;
-    inset-inline-end: 4px;
-    padding: 2px 6px;
-    font-size: 0.65rem;
-    line-height: 1.25;
+    display: none;
+  }
+
+  /* Move eye quick-view button to the clean top corner of the card, completely off the photo */
+  .view-eye-floating {
+    top: 12px;
+    bottom: auto;
+    inset-inline-start: auto;
+    inset-inline-end: 12px;
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+
+  .view-eye-floating:hover,
+  .view-eye-floating:active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: var(--primary-border);
   }
 
   .product-title-row {
     grid-area: title;
     min-width: 0;
-    gap: 4px;
+    gap: 5px;
     align-self: center;
+    padding-inline-end: 36px;
   }
 
   .product-meta-top {
-    gap: 6px;
+    gap: 5px;
     flex-wrap: wrap;
   }
 
+  /* Hide raw UUID prefix on phones to keep cards ultra-clean (still in Eye modal) */
   .product-id {
-    font-size: 0.64rem;
+    display: none;
   }
 
   .cat-badge {
-    font-size: 0.67rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 8px;
+  }
+
+  .margin-badge {
+    font-size: 0.66rem;
     padding: 2px 7px;
   }
 
   .product-name {
-    font-size: 0.94rem;
-    line-height: 1.25;
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: -0.015em;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
+  /* Clean inline stock status pill with colored dot */
+  .stock-badge-inline {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 5px;
+    margin-top: 2px;
+    padding: 2.5px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 0.69rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stock-badge-inline::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stock-badge-inline.ok {
+    background: var(--profit-soft);
+    color: var(--profit);
+  }
+
+  .stock-badge-inline.ok::before {
+    background: var(--profit);
+  }
+
+  .stock-badge-inline.low {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  .stock-badge-inline.low::before {
+    background: var(--warning);
+  }
+
+  .stock-badge-inline.out {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .stock-badge-inline.out::before {
+    background: var(--danger);
+  }
+
+  /* Clean 3-column price strip — safe scaling for narrow phones */
   .price-grid {
     grid-area: prices;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
-    padding: 8px 4px;
-    border-radius: 10px;
+    padding: 9px 4px;
+    border-radius: 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
   }
 
   .price-cell {
-    gap: 1px;
-    padding-inline: 6px;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+    padding-inline: 5px;
   }
 
   .price-cell span {
-    font-size: 0.64rem;
+    font-size: 0.63rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    max-width: 100%;
   }
 
   .price-cell strong {
-    font-size: 0.82rem;
+    font-size: clamp(0.75rem, 3.1vw, 0.85rem);
+    font-weight: 750;
     white-space: nowrap;
   }
 
+  /* Merge stepper + action buttons into one unified bottom POS bar */
   .stock-control-row {
-    grid-area: stock;
-    padding-inline: 2px;
+    grid-area: controls;
+    grid-column: 1 / -1;
+    justify-self: start;
+    align-self: center;
+    padding-top: 10px;
+    padding-inline: 0;
+    border-top: 1px solid var(--border);
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .stock-label {
-    font-size: 0.78rem;
+    display: none;
+  }
+
+  .mini-stepper {
+    height: 38px;
+    border-radius: 11px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
   }
 
   .mini-stepper button {
     width: 34px;
-    height: 30px;
+    height: 36px;
     font-size: 1.05rem;
   }
 
   .mini-stepper span {
-    min-width: 36px;
-    font-size: 0.86rem;
+    min-width: 32px;
+    font-size: 0.88rem;
   }
 
   /* Dates stay cleanly inside the Eye (👁) detail view */
@@ -3987,24 +4108,45 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
   }
 
   .product-actions {
-    grid-area: actions;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 38px;
-    gap: 7px;
-    padding-top: 8px;
+    grid-area: controls;
+    grid-column: 1 / -1;
+    justify-self: end;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 10px;
     margin-top: 0;
+    border-top: none;
+    position: relative;
+    z-index: 2;
   }
 
   .product-actions .btn {
     min-height: 38px;
-    padding: 6px 10px;
+    padding: 0 12px;
     font-size: 0.82rem;
-    border-radius: 10px;
+    border-radius: 11px;
+    gap: 6px;
+  }
+
+  .product-actions .btn-edit-product {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .product-actions .btn-label-desktop {
+    display: none;
   }
 
   .product-actions .btn-icon-danger {
     width: 38px;
     height: 38px;
     padding: 0;
+    border-radius: 11px;
+    flex-shrink: 0;
   }
 
   /* Compact sales history cards on phones */
@@ -4110,5 +4252,47 @@ html[data-theme="dark"] .chart-bar-group:hover .chart-hover-bg {
     font-size: 0.86rem;
     padding: 10px 12px;
     gap: 7px;
+  }
+}
+
+/* Guarantee zero overlap on ultra-narrow phones (320px–380px) */
+@media (max-width: 380px) {
+  .product-card {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 10px 10px;
+    padding: 11px;
+  }
+
+  .product-media {
+    width: 74px;
+    height: 74px;
+    border-radius: 12px;
+  }
+
+  .mini-stepper button {
+    width: 30px;
+    height: 34px;
+  }
+
+  .mini-stepper span {
+    min-width: 26px;
+    font-size: 0.82rem;
+  }
+
+  .product-actions {
+    gap: 5px;
+  }
+
+  .product-actions .btn {
+    padding: 0 9px;
+    min-height: 36px;
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+
+  .product-actions .btn-edit-product,
+  .product-actions .btn-icon-danger {
+    width: 34px;
+    height: 34px;
   }
 }
