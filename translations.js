@@ -19,6 +19,7 @@
         currencyCode: "MAD"
       },
       nav: {
+        menuLabel: "Navigation",
         dashboard: "Tableau de bord",
         dashboardShort: "Accueil",
         products: "Produits",
@@ -212,7 +213,8 @@
         recentQuickTitle: "Dernières ventes du jour",
         noAvailableProducts: "Aucun produit en stock disponible.",
         addProductFirst: "Ajouter un produit",
-        units: "unité(s)"
+        units: "unité(s)",
+        quickPickLabel: "Sélection rapide"
       },
       history: {
         title: "Historique des ventes",
@@ -305,6 +307,7 @@
         currencyCode: "MAD"
       },
       nav: {
+        menuLabel: "القائمة",
         dashboard: "لوحة التحكم",
         dashboardShort: "الرئيسية",
         products: "المنتوجات",
@@ -498,7 +501,8 @@
         recentQuickTitle: "آخر مبيعات اليوم",
         noAvailableProducts: "ما كاين حتى منتوج متوفر فالمخزون.",
         addProductFirst: "زيد منتوج",
-        units: "قطعة"
+        units: "قطعة",
+        quickPickLabel: "اختيار سريع"
       },
       history: {
         title: "سجل المبيعات",

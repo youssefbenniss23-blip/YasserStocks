@@ -310,7 +310,13 @@
     const container = document.getElementById("toastContainer");
     const toast = document.createElement("div");
     toast.className = `toast ${type}`;
-    toast.textContent = message;
+    const iconSvg =
+      type === "success"
+        ? ICONS.check
+        : type === "error" || type === "warning"
+        ? ICONS.alert
+        : ICONS.cloud;
+    toast.innerHTML = `<span class="toast-icon" aria-hidden="true">${iconSvg}</span><span>${escapeHtml(message)}</span>`;
     container.appendChild(toast);
     setTimeout(() => {
       toast.style.opacity = "0";
@@ -585,6 +591,17 @@
       .filter((p) => Number(p.quantity) <= threshold)
       .sort((a, b) => a.quantity - b.quantity);
 
+    // Live formatted date chip in dashboard header
+    const dateChip = document.getElementById("dashboardDateChip");
+    if (dateChip) {
+      dateChip.textContent = new Intl.DateTimeFormat(state.lang === "dar" ? "ar-MA-u-nu-latn" : "fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(new Date());
+    }
+
     // Update KPI labels depending on Today vs period
     document.getElementById("kpiRevenueLabel").textContent =
       state.period === "today" ? t("dashboard.kpiRevenueToday") : t("dashboard.kpiRevenue");
@@ -598,6 +615,26 @@
     profitValEl.textContent = formatMoney(totalProfit);
     profitValEl.className = `kpi-value ${totalProfit < 0 ? "text-danger" : "text-profit"}`;
     document.getElementById("kpiProfitMeta").textContent = `${t("dashboard.kpiMargin")}: ${marginPct}% · ${t("dashboard.kpiCost")}: ${formatMoney(totalCost)}`;
+
+    // Live margin progress bar inside Profit KPI card
+    const marginBar = document.getElementById("kpiMarginBar");
+    if (marginBar) {
+      const clampedWidth = totalRevenue > 0 ? Math.min(100, Math.max(4, Math.abs(marginPct))) : 0;
+      marginBar.style.width = `${clampedWidth}%`;
+      marginBar.classList.toggle("is-loss", totalProfit < 0);
+    }
+
+    // Chart header margin pill
+    const chartMarginPill = document.getElementById("chartMarginPill");
+    if (chartMarginPill) {
+      if (totalRevenue > 0) {
+        chartMarginPill.hidden = false;
+        chartMarginPill.className = `chart-margin-pill ${totalProfit < 0 ? "is-loss" : ""}`;
+        chartMarginPill.textContent = `${t("products.margin")}: ${marginPct >= 0 ? "+" : ""}${marginPct}%`;
+      } else {
+        chartMarginPill.hidden = true;
+      }
+    }
 
     document.getElementById("kpiStockValue").textContent = formatMoney(totalInventoryValue);
     document.getElementById("kpiStockCostMeta").textContent = t("products.countLabel", { n: formatInt(state.products.length) });
@@ -657,12 +694,17 @@
           const isOut = Number(p.quantity) === 0;
           const badgeClass = isOut ? "danger" : "warning";
           const badgeLabel = isOut ? t("dashboard.outOfStockBadge") : `${formatInt(p.quantity)} ${t("sales.units")}`;
+          const maxRef = Math.max(threshold, 1);
+          const pct = isOut ? 6 : Math.min(100, Math.max(12, Math.round((Number(p.quantity) / maxRef) * 100)));
           return `
             <div class="alert-item">
               ${renderThumbHtml(p.image_url, p.category)}
               <div class="item-info">
                 <div class="item-title">${escapeHtml(p.name)}</div>
                 <div class="item-meta">${escapeHtml(getCategoryLabel(p.category))}</div>
+                <div class="alert-stock-bar" aria-hidden="true">
+                  <div class="alert-stock-fill ${isOut ? "is-out" : ""}" style="width:${pct}%"></div>
+                </div>
               </div>
               <span class="count-pill ${badgeClass}">${escapeHtml(badgeLabel)}</span>
               <button type="button" class="icon-btn" data-edit-product="${escapeHtml(p.id)}" title="${escapeHtml(t("products.edit"))}">
@@ -686,9 +728,9 @@
           <tr>
             <td><strong>${escapeHtml(formatShortDate(d.dateKey))}</strong></td>
             <td class="num">${formatInt(d.salesCount)}</td>
-            <td class="num">${formatInt(d.units)}</td>
+            <td class="num"><span class="qty-pill">${formatInt(d.units)}</span></td>
             <td class="num text-revenue"><strong>${escapeHtml(formatMoney(d.revenue))}</strong></td>
-            <td class="num ${d.profit < 0 ? "text-danger" : "text-profit"}"><strong>${escapeHtml(formatMoney(d.profit))}</strong></td>
+            <td class="num"><span class="table-profit-pill ${d.profit < 0 ? "is-loss" : ""}">${d.profit >= 0 ? "+" : ""}${escapeHtml(formatMoney(d.profit))}</span></td>
           </tr>
         `
         )
@@ -716,6 +758,7 @@
     const img = getProductImageForSale(s);
     const prod = state.products.find((p) => p.id === s.product_id);
     const cat = prod ? prod.category : "other";
+    const isLoss = Number(s.profit) < 0;
     return `
       <div class="recent-sale-item">
         ${renderThumbHtml(img, cat)}
@@ -725,7 +768,7 @@
         </div>
         <div class="item-amounts">
           <div class="amt-rev">${escapeHtml(formatMoney(s.revenue))}</div>
-          <div class="amt-profit ${Number(s.profit) < 0 ? "text-danger" : ""}">${Number(s.profit) >= 0 ? "+" : ""}${escapeHtml(formatMoney(s.profit))}</div>
+          <div class="amt-profit-pill ${isLoss ? "is-loss" : ""}">${isLoss ? "" : "+"}${escapeHtml(formatMoney(s.profit))}</div>
         </div>
       </div>
     `;
@@ -778,6 +821,7 @@
     const labelStep = count <= 10 ? 1 : count <= 20 ? 2 : Math.ceil(count / 8);
 
     let barsSvg = "";
+    const profitPoints = [];
     series.forEach((d, idx) => {
       const centerX = padLeft + slotW * idx + slotW / 2;
       const revH = Math.max(0, (d.revenue / niceMax) * plotH);
@@ -787,12 +831,14 @@
       const revY = padTop + plotH - revH;
       const profY = padTop + plotH - profH;
       const showLabel = idx % labelStep === 0 || idx === count - 1;
+      const delayMs = Math.min(idx * 22, 260);
+      profitPoints.push({ x: centerX, y: profY, hasProfit: d.profit > 0 || d.revenue > 0 });
 
       barsSvg += `
         <g class="chart-bar-group" data-idx="${idx}">
-          <rect class="chart-hover-bg" x="${padLeft + slotW * idx}" y="${padTop}" width="${slotW}" height="${plotH}" rx="6" />
-          ${revH > 0 ? `<rect x="${revX}" y="${revY}" width="${barW}" height="${revH}" rx="${Math.min(5, barW / 2)}" fill="${revFill}" />` : ""}
-          ${profH > 0 ? `<rect x="${profX}" y="${profY}" width="${barW}" height="${profH}" rx="${Math.min(5, barW / 2)}" fill="${profFill}" />` : ""}
+          <rect class="chart-hover-bg" x="${padLeft + slotW * idx}" y="${padTop}" width="${slotW}" height="${plotH}" rx="8" />
+          ${revH > 0 ? `<rect class="chart-bar-rect" style="animation-delay:${delayMs}ms" x="${revX}" y="${revY}" width="${barW}" height="${revH}" rx="${Math.min(6, barW / 2)}" fill="${revFill}" />` : ""}
+          ${profH > 0 ? `<rect class="chart-bar-rect" style="animation-delay:${delayMs + 45}ms" x="${profX}" y="${profY}" width="${barW}" height="${profH}" rx="${Math.min(6, barW / 2)}" fill="${profFill}" />` : ""}
           ${
             showLabel
               ? `<text x="${centerX}" y="${height - 10}" text-anchor="middle" fill="${labelColor}" font-size="11">${escapeHtml(formatShortDate(d.dateKey))}</text>`
@@ -801,6 +847,22 @@
         </g>
       `;
     });
+
+    // Subtle smooth profit trend line overlay when showing multiple days
+    let trendLineSvg = "";
+    if (count >= 2 && profitPoints.some((pt) => pt.hasProfit)) {
+      let pathD = "";
+      profitPoints.forEach((pt, i) => {
+        if (i === 0) {
+          pathD += `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+        } else {
+          const prev = profitPoints[i - 1];
+          const cx = ((prev.x + pt.x) / 2).toFixed(1);
+          pathD += ` C ${cx} ${prev.y.toFixed(1)}, ${cx} ${pt.y.toFixed(1)}, ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+        }
+      });
+      trendLineSvg = `<path d="${pathD}" fill="none" stroke="${isDark ? "#34D399" : "#059669"}" stroke-width="2" stroke-opacity="0.48" stroke-linecap="round" pointer-events="none" />`;
+    }
 
     container.innerHTML = `
       <svg class="chart-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeHtml(t("dashboard.chartTitle"))}">
@@ -816,6 +878,7 @@
         </defs>
         ${gridSvg}
         ${barsSvg}
+        ${trendLineSvg}
       </svg>
       <div class="chart-tooltip" id="chartTooltip" hidden></div>
     `;
@@ -828,6 +891,7 @@
       const d = series[idx];
 
       function showTip() {
+        svgEl.classList.add("is-hovering");
         const rect = svgEl.getBoundingClientRect();
         const centerPx = ((padLeft + slotW * idx + slotW / 2) / width) * rect.width;
         const clampedX = Math.max(76, Math.min(rect.width - 76, centerPx));
@@ -844,6 +908,7 @@
       group.addEventListener("mouseenter", showTip);
       group.addEventListener("click", showTip);
       group.addEventListener("mouseleave", () => {
+        svgEl.classList.remove("is-hovering");
         tooltip.hidden = true;
       });
     });
@@ -1116,7 +1181,9 @@
     grid.innerHTML = filtered
       .map((p) => {
         const qty = Number(p.quantity || 0);
-        const unitProfit = roundMoney(Number(p.selling_price) - Number(p.purchase_price));
+        const selling = Number(p.selling_price || 0);
+        const unitProfit = roundMoney(selling - Number(p.purchase_price));
+        const marginPct = selling > 0 ? Math.round((unitProfit / selling) * 100) : 0;
         const isOut = qty === 0;
         const isLow = qty > 0 && qty <= threshold;
         const badgeClass = isOut ? "out" : isLow ? "low" : "ok";
@@ -1140,7 +1207,10 @@
             <div class="product-body">
               <div class="product-title-row">
                 <div class="product-meta-top">
-                  <span class="cat-badge">${escapeHtml(getCategoryLabel(p.category))}</span>
+                  <div class="product-meta-badges">
+                    <span class="cat-badge">${escapeHtml(getCategoryLabel(p.category))}</span>
+                    ${selling > 0 ? `<span class="margin-badge ${unitProfit < 0 ? "is-loss" : ""}">${marginPct >= 0 ? "+" : ""}${marginPct}%</span>` : ""}
+                  </div>
                   <span class="product-id">${escapeHtml(t("products.idLabel"))}: ${escapeHtml(shortId(p.id))}</span>
                 </div>
                 <h3 class="product-name clickable" data-view-product="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3>
@@ -1555,6 +1625,33 @@
       select.value = "";
     }
 
+    // 1-tap POS quick-pick product grid synced with select & search
+    const qpWrap = document.getElementById("saleQuickPickWrap");
+    const qpGrid = document.getElementById("saleQuickPickGrid");
+    if (qpWrap && qpGrid) {
+      const quickItems = candidates.slice(0, 8);
+      if (quickItems.length === 0) {
+        qpWrap.hidden = true;
+      } else {
+        qpWrap.hidden = false;
+        qpGrid.innerHTML = quickItems
+          .map((p) => {
+            const avail = Number(p.quantity || 0);
+            const active = p.id === state.saleProductId;
+            return `
+              <button type="button" class="quick-pick-card ${active ? "active" : ""}" data-pick-sale="${escapeHtml(p.id)}" ${avail <= 0 ? "disabled" : ""}>
+                <span class="quick-pick-thumb">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" loading="lazy" />` : ICONS.box}</span>
+                <span class="quick-pick-meta">
+                  <span class="quick-pick-name">${escapeHtml(p.name)}</span>
+                  <span class="quick-pick-price">${escapeHtml(formatMoney(p.selling_price))} · ${formatInt(avail)}</span>
+                </span>
+              </button>
+            `;
+          })
+          .join("");
+      }
+    }
+
     updateSaleCalculation();
 
     // Today's recent sales
@@ -1590,6 +1687,8 @@
       summaryRows.hidden = true;
       unitBox.textContent = "—";
       confirmBtn.disabled = true;
+      const qqRow = document.getElementById("saleQuickQtyRow");
+      if (qqRow) qqRow.hidden = true;
       return;
     }
 
@@ -1626,6 +1725,29 @@
     const sumProfit = document.getElementById("sumProfit");
     sumProfit.textContent = `${profit >= 0 ? "+" : ""}${formatMoney(profit)}`;
     sumProfit.className = profit < 0 ? "text-danger" : "";
+
+    const sumMarginBadge = document.getElementById("sumMarginBadge");
+    if (sumMarginBadge) {
+      const mPct = revenue > 0 ? Math.round((profit / revenue) * 1000) / 10 : 0;
+      sumMarginBadge.textContent = `${mPct >= 0 ? "+" : ""}${mPct}%`;
+      sumMarginBadge.classList.toggle("is-loss", profit < 0);
+    }
+
+    // Quick-pick active card highlight
+    document.querySelectorAll(".quick-pick-card[data-pick-sale]").forEach((card) => {
+      card.classList.toggle("active", card.getAttribute("data-pick-sale") === productId);
+    });
+
+    // Quick quantity chips synced with available stock
+    const qqRow = document.getElementById("saleQuickQtyRow");
+    if (qqRow) {
+      qqRow.hidden = avail <= 0;
+      qqRow.querySelectorAll("[data-quick-qty]").forEach((chip) => {
+        const val = parseInt(chip.getAttribute("data-quick-qty"), 10);
+        chip.disabled = val > avail;
+        chip.classList.toggle("active", val === qty);
+      });
+    }
 
     document.getElementById("sumStockAfter").textContent = formatInt(Math.max(0, remaining));
 
@@ -1767,11 +1889,11 @@
                   </div>
                 </div>
               </td>
-              <td class="num"><strong>${formatInt(s.quantity)}</strong></td>
+              <td class="num"><span class="qty-pill">×${formatInt(s.quantity)}</span></td>
               <td class="num text-muted">${escapeHtml(formatMoney(s.purchase_price_snapshot))}</td>
               <td class="num">${escapeHtml(formatMoney(s.selling_price_snapshot))}</td>
               <td class="num text-revenue"><strong>${escapeHtml(formatMoney(s.revenue))}</strong></td>
-              <td class="num ${Number(s.profit) < 0 ? "text-danger" : "text-profit"}"><strong>${Number(s.profit) >= 0 ? "+" : ""}${escapeHtml(formatMoney(s.profit))}</strong></td>
+              <td class="num"><span class="table-profit-pill ${Number(s.profit) < 0 ? "is-loss" : ""}">${Number(s.profit) >= 0 ? "+" : ""}${escapeHtml(formatMoney(s.profit))}</span></td>
               <td>${escapeHtml(formatDateTime(s.created_at))}</td>
             </tr>
           `;
@@ -1842,34 +1964,44 @@
 
     const dailyRows = Array.from(dailyMap.values()).sort((a, b) => b.key.localeCompare(a.key));
     const monthlyRows = Array.from(monthlyMap.values()).sort((a, b) => b.key.localeCompare(a.key));
+    const maxDailyRev = Math.max(...dailyRows.map((r) => Number(r.revenue || 0)), 1);
+    const maxMonthlyRev = Math.max(...monthlyRows.map((r) => Number(r.revenue || 0)), 1);
 
     document.getElementById("historyDailyBody").innerHTML = dailyRows.length
       ? dailyRows
-          .map(
-            (r) => `
+          .map((r) => {
+            const pct = Math.max(4, Math.min(100, Math.round((Number(r.revenue || 0) / maxDailyRev) * 100)));
+            return `
           <tr>
             <td><strong>${escapeHtml(formatShortDate(r.key))}</strong></td>
-            <td class="num">${formatInt(r.units)}</td>
-            <td class="num text-revenue"><strong>${escapeHtml(formatMoney(r.revenue))}</strong></td>
-            <td class="num ${r.profit < 0 ? "text-danger" : "text-profit"}"><strong>${escapeHtml(formatMoney(r.profit))}</strong></td>
+            <td class="num"><span class="qty-pill">${formatInt(r.units)}</span></td>
+            <td class="num text-revenue">
+              <strong>${escapeHtml(formatMoney(r.revenue))}</strong>
+              <div class="table-ratio-bar" aria-hidden="true"><div class="table-ratio-fill" style="width:${pct}%"></div></div>
+            </td>
+            <td class="num"><span class="table-profit-pill ${r.profit < 0 ? "is-loss" : ""}">${r.profit >= 0 ? "+" : ""}${escapeHtml(formatMoney(r.profit))}</span></td>
           </tr>
-        `
-          )
+        `;
+          })
           .join("")
       : `<tr><td colspan="4" class="table-empty">${escapeHtml(t("history.emptyTitle"))}</td></tr>`;
 
     document.getElementById("historyMonthlyBody").innerHTML = monthlyRows.length
       ? monthlyRows
-          .map(
-            (r) => `
+          .map((r) => {
+            const pct = Math.max(4, Math.min(100, Math.round((Number(r.revenue || 0) / maxMonthlyRev) * 100)));
+            return `
           <tr>
             <td><strong>${escapeHtml(formatMonthLabel(r.key))}</strong></td>
-            <td class="num">${formatInt(r.units)}</td>
-            <td class="num text-revenue"><strong>${escapeHtml(formatMoney(r.revenue))}</strong></td>
-            <td class="num ${r.profit < 0 ? "text-danger" : "text-profit"}"><strong>${escapeHtml(formatMoney(r.profit))}</strong></td>
+            <td class="num"><span class="qty-pill">${formatInt(r.units)}</span></td>
+            <td class="num text-revenue">
+              <strong>${escapeHtml(formatMoney(r.revenue))}</strong>
+              <div class="table-ratio-bar" aria-hidden="true"><div class="table-ratio-fill" style="width:${pct}%"></div></div>
+            </td>
+            <td class="num"><span class="table-profit-pill ${r.profit < 0 ? "is-loss" : ""}">${r.profit >= 0 ? "+" : ""}${escapeHtml(formatMoney(r.profit))}</span></td>
           </tr>
-        `
-          )
+        `;
+          })
           .join("")
       : `<tr><td colspan="4" class="table-empty">${escapeHtml(t("history.emptyTitle"))}</td></tr>`;
   }
@@ -2299,6 +2431,21 @@
     });
     document.getElementById("saleProductSelect").addEventListener("change", () => {
       state.saleRequestId = uuid();
+      updateSaleCalculation();
+    });
+    document.getElementById("saleQuickPickGrid").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-pick-sale]");
+      if (!card || card.disabled) return;
+      const pid = card.getAttribute("data-pick-sale");
+      document.getElementById("saleProductSelect").value = pid;
+      state.saleProductId = pid;
+      state.saleRequestId = uuid();
+      updateSaleCalculation();
+    });
+    document.getElementById("saleQuickQtyRow").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-quick-qty]");
+      if (!chip || chip.disabled) return;
+      document.getElementById("saleQtyInput").value = chip.getAttribute("data-quick-qty");
       updateSaleCalculation();
     });
     document.getElementById("saleQtyInput").addEventListener("input", updateSaleCalculation);

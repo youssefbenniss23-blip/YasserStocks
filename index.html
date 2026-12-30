@@ -21,10 +21,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261224-5" />
+  <link rel="stylesheet" href="styles.css?v=20261230-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -44,6 +44,7 @@
       </button>
 
       <nav class="sidebar-nav">
+        <div class="sidebar-section-label" data-i18n="nav.menuLabel">Navigation</div>
         <button type="button" class="nav-item active" data-view="dashboard">
           <span class="nav-icon" data-icon="dashboard"></span>
           <span data-i18n="nav.dashboard">Tableau de bord</span>
@@ -129,6 +130,9 @@
         <section class="view active" id="view-dashboard" aria-labelledby="dashboardTitle">
           <div class="page-header">
             <div>
+              <div class="page-eyebrow-row">
+                <span class="live-date-chip" id="dashboardDateChip"></span>
+              </div>
               <h1 class="page-title" id="dashboardTitle" data-i18n="dashboard.title">Tableau de bord</h1>
               <p class="page-subtitle" data-i18n="dashboard.subtitle">Vue d'ensemble de votre boutique d'accessoires auto</p>
             </div>
@@ -185,10 +189,13 @@
                 <span class="kpi-icon-wrap green" data-icon="trend"></span>
               </div>
               <div class="kpi-value text-profit" id="kpiProfitValue">0 DH</div>
+              <div class="kpi-progress-track" aria-hidden="true">
+                <div class="kpi-progress-fill" id="kpiMarginBar" style="width: 0%"></div>
+              </div>
               <div class="kpi-meta" id="kpiProfitMeta">Marge: 0%</div>
             </article>
 
-            <article class="card kpi-card">
+            <article class="card kpi-card kpi-stock">
               <div class="kpi-top">
                 <span class="kpi-label" data-i18n="dashboard.kpiStockValue">Valeur du stock (achat)</span>
                 <span class="kpi-icon-wrap slate" data-icon="wallet"></span>
@@ -197,7 +204,7 @@
               <div class="kpi-meta" id="kpiStockCostMeta">0 produits</div>
             </article>
 
-            <article class="card kpi-card">
+            <article class="card kpi-card kpi-units">
               <div class="kpi-top">
                 <span class="kpi-label" data-i18n="dashboard.kpiUnits">Unités en stock</span>
                 <span class="kpi-icon-wrap amber" data-icon="box"></span>
@@ -215,9 +222,12 @@
                   <h2 class="card-title" data-i18n="dashboard.chartTitle">Évolution des ventes et bénéfices</h2>
                   <p class="card-subtitle" data-i18n="dashboard.chartSubtitle">Comparaison quotidienne entre chiffre d'affaires et bénéfice net</p>
                 </div>
-                <div class="chart-legend">
-                  <span class="legend-item"><i class="legend-swatch swatch-revenue"></i><span data-i18n="dashboard.chartRevenue">Chiffre d'affaires</span></span>
-                  <span class="legend-item"><i class="legend-swatch swatch-profit"></i><span data-i18n="dashboard.chartProfit">Bénéfice</span></span>
+                <div class="chart-header-meta">
+                  <div class="chart-legend">
+                    <span class="legend-item"><i class="legend-swatch swatch-revenue"></i><span data-i18n="dashboard.chartRevenue">Chiffre d'affaires</span></span>
+                    <span class="legend-item"><i class="legend-swatch swatch-profit"></i><span data-i18n="dashboard.chartProfit">Bénéfice</span></span>
+                  </div>
+                  <div class="chart-margin-pill" id="chartMarginPill" hidden></div>
                 </div>
               </div>
               <div class="chart-container" id="salesChartContainer"></div>
@@ -343,6 +353,10 @@
                     />
                   </div>
                   <select id="saleProductSelect" size="1" required></select>
+                  <div class="sale-quick-pick-wrap" id="saleQuickPickWrap" hidden>
+                    <span class="micro-label" data-i18n="sales.quickPickLabel">Sélection rapide</span>
+                    <div class="sale-quick-pick-grid" id="saleQuickPickGrid"></div>
+                  </div>
                 </div>
 
                 <!-- Selected Product Preview -->
@@ -365,6 +379,12 @@
                       <button type="button" class="stepper-btn" id="saleQtyMinus" aria-label="-">−</button>
                       <input type="number" id="saleQtyInput" min="1" step="1" value="1" required />
                       <button type="button" class="stepper-btn" id="saleQtyPlus" aria-label="+">+</button>
+                    </div>
+                    <div class="quick-qty-row" id="saleQuickQtyRow" hidden>
+                      <button type="button" class="quick-qty-chip" data-quick-qty="1">×1</button>
+                      <button type="button" class="quick-qty-chip" data-quick-qty="2">×2</button>
+                      <button type="button" class="quick-qty-chip" data-quick-qty="3">×3</button>
+                      <button type="button" class="quick-qty-chip" data-quick-qty="5">×5</button>
                     </div>
                   </div>
 
@@ -416,7 +436,10 @@
                   </div>
                   <div class="summary-row summary-highlight-green">
                     <span data-i18n="sales.profitLabel">Bénéfice net estimé</span>
-                    <strong id="sumProfit">0 DH</strong>
+                    <div class="summary-profit-stack">
+                      <strong id="sumProfit">0 DH</strong>
+                      <span class="summary-margin-badge" id="sumMarginBadge">0%</span>
+                    </div>
                   </div>
                   <div class="summary-row">
                     <span data-i18n="sales.stockAfter">Stock restant après la vente</span>
@@ -476,19 +499,19 @@
 
           <!-- Filtered Totals Strip -->
           <div class="kpi-grid kpi-grid-compact">
-            <article class="card kpi-mini">
+            <article class="card kpi-mini kpi-mini-slate">
               <span class="kpi-label" data-i18n="history.transactions">Transactions</span>
               <strong id="histTotalCount">0</strong>
             </article>
-            <article class="card kpi-mini">
+            <article class="card kpi-mini kpi-mini-amber">
               <span class="kpi-label" data-i18n="history.totalUnits">Unités vendues</span>
               <strong id="histTotalUnits">0</strong>
             </article>
-            <article class="card kpi-mini">
+            <article class="card kpi-mini kpi-mini-blue">
               <span class="kpi-label" data-i18n="history.totalRevenue">Chiffre d'affaires total</span>
               <strong class="text-revenue" id="histTotalRevenue">0 DH</strong>
             </article>
-            <article class="card kpi-mini">
+            <article class="card kpi-mini kpi-mini-green">
               <span class="kpi-label" data-i18n="history.totalProfit">Bénéfice net total</span>
               <strong class="text-profit" id="histTotalProfit">0 DH</strong>
             </article>
@@ -856,10 +879,10 @@
   <!-- Official Supabase JS SDK (v2) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Default Configuration & Project Public Config -->
-  <script src="config.example.js?v=20261224-5"></script>
-  <script src="config.js?v=20261224-5"></script>
-  <script src="translations.js?v=20261224-5"></script>
-  <script src="supabase.js?v=20261224-5"></script>
-  <script src="app.js?v=20261224-5"></script>
+  <script src="config.example.js?v=20261230-1"></script>
+  <script src="config.js?v=20261230-1"></script>
+  <script src="translations.js?v=20261230-1"></script>
+  <script src="supabase.js?v=20261230-1"></script>
+  <script src="app.js?v=20261230-1"></script>
 </body>
 </html>

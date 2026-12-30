@@ -1,7 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none">
-  <rect width="40" height="40" rx="11" fill="#2563EB"/>
-  <path d="M11 15.5L20 10.5L29 15.5V24.5L20 29.5L11 24.5V15.5Z" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round"/>
-  <path d="M11 15.5L20 20.5L29 15.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round"/>
-  <path d="M20 20.5V29.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
-  <circle cx="29" cy="11" r="4" fill="#10B981" stroke="#FFFFFF" stroke-width="1.6"/>
+  <defs>
+    <linearGradient id="ysLogoBg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="52%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="ysLogoGloss" x1="20" y1="0" x2="20" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ysDotGrad" x1="26" y1="7" x2="34" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="40" height="40" rx="11.5" fill="url(#ysLogoBg)"/>
+  <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="10.75" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <path d="M0 11.5C0 5.14873 5.14873 0 11.5 0H28.5C34.8513 0 40 5.14873 40 11.5V16C32 19 25 20.5 20 20.5C15 20.5 8 19 0 16V11.5Z" fill="url(#ysLogoGloss)"/>
+  <path d="M11 16.2L20 11L29 16.2V25.2L20 30.4L11 25.2V16.2Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M11 16.2L20 21.4L29 16.2" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M20 21.4V30.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="29.5" cy="10.5" r="4.8" fill="url(#ysDotGrad)" stroke="#1E40AF" stroke-width="1.5"/>
+  <circle cx="29.5" cy="10.5" r="2" fill="#ECFDF5"/>
 </svg>
